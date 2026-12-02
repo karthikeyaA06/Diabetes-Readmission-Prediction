@@ -1,0 +1,32 @@
+{
+    "original_feature_count": 11,
+    "features_after_variance_selection": 11,
+    "selected_feature_count": 10,
+    "selected_features": [
+        "discharge_disposition_id",
+        "admission_source_id",
+        "time_in_hospital",
+        "num_lab_procedures",
+        "num_procedures",
+        "num_medications",
+        "number_outpatient",
+        "number_emergency",
+        "number_inpatient",
+        "number_diagnoses"
+    ],
+    "pca_components": 9,
+    "individual_explained_variance": [
+        0.2059409539421231,
+        0.14053154520782665,
+        0.11011062153891504,
+        0.09900376480863574,
+        0.0963511476888159,
+        0.08648179137630166,
+        0.08063086705878783,
+        0.07204425556875618,
+        0.06196402470696404
+    ],
+    "cumulative_explained_variance": 0.9530589718971262,
+    "variance_threshold": 0.95,
+    "selection_method": "ANOVA F-test"
+}

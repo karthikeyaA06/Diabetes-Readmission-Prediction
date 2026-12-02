@@ -1,0 +1,5 @@
+Model,Accuracy,Macro F1
+CatBoost,60.45,40.37
+LightGBM,58.52,41.08
+CatBoost Balanced,51.87,45.39
+LightGBM Balanced,52.34,44.53

@@ -1,0 +1,42 @@
+{
+    "time_in_hospital": {
+        "lower_limit": -4.0,
+        "upper_limit": 12.0,
+        "outlier_count": 2252
+    },
+    "num_lab_procedures": {
+        "lower_limit": -8.0,
+        "upper_limit": 96.0,
+        "outlier_count": 143
+    },
+    "num_procedures": {
+        "lower_limit": -3.0,
+        "upper_limit": 5.0,
+        "outlier_count": 4954
+    },
+    "num_medications": {
+        "lower_limit": -5.0,
+        "upper_limit": 35.0,
+        "outlier_count": 2557
+    },
+    "number_outpatient": {
+        "lower_limit": 0.0,
+        "upper_limit": 0.0,
+        "outlier_count": 16739
+    },
+    "number_emergency": {
+        "lower_limit": 0.0,
+        "upper_limit": 0.0,
+        "outlier_count": 11383
+    },
+    "number_inpatient": {
+        "lower_limit": -1.5,
+        "upper_limit": 2.5,
+        "outlier_count": 7049
+    },
+    "number_diagnoses": {
+        "lower_limit": 1.5,
+        "upper_limit": 13.5,
+        "outlier_count": 281
+    }
+}
