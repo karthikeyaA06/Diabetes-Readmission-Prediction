@@ -1,4 +1,3 @@
-
 import sys
 import json
 from pathlib import Path
@@ -6,7 +5,6 @@ from pathlib import Path
 import streamlit as st
 import pandas as pd
 import plotly.express as px
-import plotly.graph_objects as go
 
 # --------------------------------------------------
 # PROJECT SETUP
@@ -15,271 +13,204 @@ import plotly.graph_objects as go
 BASE_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(BASE_DIR / "app"))
 
-from prediction import predict_both
-
 st.set_page_config(
-    page_title="Diabetes AI | Readmission Analytics",
+    page_title="Diabetes Readmission Prediction",
     page_icon="🏥",
     layout="wide",
-    initial_sidebar_state="expanded"
+    initial_sidebar_state="expanded",
 )
 
+MODEL_ERROR = None
+
 # --------------------------------------------------
-# CUSTOM DESIGN
+# DESIGN: dark, cinematic streaming look
 # --------------------------------------------------
 
 st.markdown("""
 <style>
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Manrope:wght@600;700;800&display=swap');
 
-html, body, [class*="css"] {
-    font-family: 'DM Sans', sans-serif;
+:root {
+  --bg:#0F171E; --panel:#1A242F; --panel2:#232F3E; --line:rgba(255,255,255,.09);
+  --blue:#1399FF; --cyan:#00D1FF; --violet:#8B5CF6; --pink:#F472B6;
+  --text:#F2F6FA; --muted:#8A9BB0;
+  --glow:0 0 0 1px rgba(19,153,255,.55), 0 14px 44px rgba(19,153,255,.28);
 }
-
+html, body, [class*="css"] { font-family:'Inter',sans-serif; }
 .stApp {
-    background: #F3F7F4;
-    color: #193B2D;
+  color:var(--text);
+  background:
+    radial-gradient(900px 500px at 85% -5%, rgba(19,153,255,.20), transparent 60%),
+    radial-gradient(700px 500px at 0% 40%, rgba(139,92,246,.12), transparent 60%),
+    var(--bg);
 }
+[data-testid="stHeader"] { background:transparent; }
+.block-container { max-width:1500px; padding:1.4rem 2.6rem 4rem; }
+h1,h2,h3,h4 { font-family:'Manrope',sans-serif !important; color:var(--text) !important; letter-spacing:-.5px; }
+[data-testid="stMarkdownContainer"], [data-testid="stMarkdownContainer"] li { color:var(--text); }
+[data-testid="stCaptionContainer"], .stCaption { color:var(--muted) !important; font-size:.74rem !important; }
+[data-testid="stWidgetLabel"] p, label { color:#C5D1DE !important; font-weight:600 !important; font-size:.84rem !important; }
 
-.block-container {
-    max-width: 1450px;
-    padding-top: 1.5rem;
-    padding-bottom: 4rem;
-}
+/* ---------- animations ---------- */
+@keyframes rise { from {opacity:0; transform:translateY(22px)} to {opacity:1; transform:none} }
+@keyframes aurora { 0%,100% {transform:translate(0,0) scale(1)} 50% {transform:translate(-40px,30px) scale(1.15)} }
+@keyframes shine { 0% {transform:translateX(-120%)} 100% {transform:translateX(320%)} }
+@keyframes grow { from {transform:scaleX(0)} to {transform:scaleX(1)} }
+@keyframes pop { 0% {opacity:0; transform:scale(.88)} 70% {transform:scale(1.03)} 100% {opacity:1; transform:none} }
+@keyframes beat { 0%,100% {box-shadow:0 8px 24px rgba(19,153,255,.35)} 50% {box-shadow:0 8px 40px rgba(0,209,255,.65)} }
 
-[data-testid="stSidebar"] {
-    background: linear-gradient(180deg, #153B2C, #245B43);
-}
+/* ---------- sidebar ---------- */
+[data-testid="stSidebar"] { background:#0A1118; border-right:1px solid var(--line); }
+[data-testid="stSidebar"] * { color:#DCE6F2 !important; }
+[data-testid="stSidebar"] hr { border-color:var(--line) !important; }
+[data-testid="stSidebar"] h2 { font-size:1.25rem; font-weight:800; }
 
-[data-testid="stSidebar"] * {
-    color: #F4FAF5 !important;
-}
+/* ---------- top bar ---------- */
+.topbar { display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem; animation:rise .5s ease both; }
+.brand { font-family:'Manrope'; font-weight:800; font-size:1.35rem; letter-spacing:-.5px; }
+.brand span { color:var(--blue); }
+.pill { border:1px solid var(--line); background:rgba(255,255,255,.05); padding:.35rem .9rem; border-radius:99px; font-size:.78rem; color:var(--muted); }
 
-[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p {
-    color: #D4E6D9 !important;
-}
-
-[data-testid="stMetric"] {
-    background: white;
-    padding: 18px;
-    border-radius: 16px;
-    border: 1px solid #E1EBE3;
-    box-shadow: 0 5px 18px rgba(25,59,45,0.04);
-}
-
-[data-testid="stMetricLabel"] {
-    color: #718078;
-}
-
-[data-testid="stMetricValue"] {
-    color: #193B2D;
-    font-weight: 800;
-}
-
-div.stButton > button,
-div.stFormSubmitButton > button {
-    background: #245B43;
-    color: white;
-    border: none;
-    border-radius: 10px;
-    padding: 0.65rem 1.2rem;
-    font-weight: 700;
-    transition: all 0.25s ease;
-}
-
-div.stButton > button:hover,
-div.stFormSubmitButton > button:hover {
-    background: #153B2C;
-    color: white;
-    transform: translateY(-2px);
-    box-shadow: 0 5px 14px rgba(21,59,44,0.2);
-}
-
+/* ---------- hero ---------- */
 .hero {
-    background: linear-gradient(115deg, #153B2C, #347653);
-    padding: 34px;
-    border-radius: 22px;
-    color: white;
-    margin-bottom: 28px;
-    box-shadow: 0 12px 30px rgba(21,59,44,0.14);
-    animation: fadeUp 0.65s ease;
+  position:relative; overflow:hidden; isolation:isolate; min-height:340px;
+  padding:3.4rem 3rem; border-radius:26px; margin-bottom:1.8rem;
+  background:linear-gradient(100deg, rgba(10,17,24,.96) 15%, rgba(10,17,24,.55) 60%, rgba(10,17,24,.2));
+  border:1px solid var(--line); box-shadow:0 30px 70px rgba(0,0,0,.5);
+  animation:rise .8s ease both;
 }
-
-.hero h1 {
-    color: white !important;
-    font-size: 31px;
-    font-weight: 800;
-    margin: 0;
+.hero:before, .hero:after {
+  content:""; position:absolute; z-index:-1; border-radius:50%; filter:blur(70px); animation:aurora 12s ease-in-out infinite;
 }
+.hero:before { width:480px; height:480px; right:-60px; top:-140px; background:var(--blue); opacity:.55; }
+.hero:after { width:380px; height:380px; right:240px; bottom:-200px; background:var(--violet); opacity:.45; animation-delay:-5s; }
+.badge { display:inline-block; background:var(--blue); color:#fff; font-weight:700; font-size:.78rem; padding:.3rem .8rem; border-radius:7px; margin-bottom:1rem; }
+.hero h1 { font-size:clamp(2.6rem,5.6vw,4.6rem); font-weight:800; line-height:1.03; letter-spacing:-2.5px; margin:0 0 1rem; max-width:780px; }
+.hero p { color:#B8C6D6; font-size:1.08rem; line-height:1.7; max-width:600px; margin:0 0 1.6rem; }
+.chips { display:flex; gap:.6rem; flex-wrap:wrap; }
+.chip { background:rgba(255,255,255,.09); border:1px solid var(--line); backdrop-filter:blur(8px); padding:.45rem 1rem; border-radius:99px; font-size:.84rem; font-weight:600; }
 
-.hero p {
-    color: #DCEBE0 !important;
-    margin: 8px 0 0;
-    font-size: 15px;
+/* ---------- tabs ---------- */
+.stTabs [data-baseweb="tab-list"] { gap:1.6rem; border-bottom:1px solid var(--line); background:transparent; }
+.stTabs [data-baseweb="tab"] { height:3rem; padding:0 .2rem; background:transparent; color:var(--muted); font-weight:700; font-size:1rem; transition:color .2s ease; }
+.stTabs [data-baseweb="tab"]:hover { color:#fff; }
+.stTabs [data-baseweb="tab"][aria-selected="true"] { color:#fff; }
+.stTabs [data-baseweb="tab-highlight"] { background:var(--blue); height:3px; box-shadow:0 0 14px var(--blue); }
+.stTabs [data-baseweb="tab-border"] { display:none; }
+.stTabs [data-baseweb="tab-panel"] { animation:rise .45s ease both; }
+
+/* ---------- row titles and poster tiles ---------- */
+.row-title { font-family:'Manrope'; font-size:1.45rem; font-weight:800; margin:1.6rem 0 .8rem; letter-spacing:-.6px; }
+.row-title small { font-family:'Inter'; font-weight:500; color:var(--muted); font-size:.85rem; margin-left:.6rem; letter-spacing:0; }
+.tiles { display:grid; grid-template-columns:repeat(4,1fr); gap:1.1rem; }
+.tile {
+  position:relative; overflow:hidden; border-radius:20px; padding:1.5rem 1.5rem 1.7rem; min-height:170px;
+  border:1px solid var(--line); animation:rise .7s ease both;
+  transition:transform .35s cubic-bezier(.2,.8,.2,1), box-shadow .35s ease, opacity .3s ease;
 }
+.tile:before { content:""; position:absolute; top:0; bottom:0; width:40%; left:0; background:linear-gradient(100deg,transparent,rgba(255,255,255,.18),transparent); transform:translateX(-120%); }
+.tile:hover:before { animation:shine 1s ease; }
+.tile:hover { transform:scale(1.07) translateY(-6px); box-shadow:0 26px 50px rgba(0,0,0,.55); z-index:5; }
+.tiles:hover .tile:not(:hover) { opacity:.5; transform:scale(.97); }
+.t1 { background:linear-gradient(145deg,#0B5CAD,#1399FF); }
+.t2 { background:linear-gradient(145deg,#5B21B6,#8B5CF6); }
+.t3 { background:linear-gradient(145deg,#0E7490,#00D1FF); }
+.t4 { background:linear-gradient(145deg,#9D174D,#F472B6); }
+.tile .ico { font-size:1.6rem; }
+.tile .lab { font-weight:600; font-size:.9rem; opacity:.85; margin-top:1.4rem; }
+.tile .val { font-family:'Manrope'; font-size:2.9rem; font-weight:800; letter-spacing:-2px; line-height:1.1; }
 
-.hero-tag {
-    display: inline-block;
-    background: rgba(255,255,255,0.14);
-    border: 1px solid rgba(255,255,255,0.2);
-    padding: 7px 13px;
-    border-radius: 20px;
-    font-size: 12px;
-    margin-bottom: 13px;
-}
+/* ---------- outcome bars ---------- */
+.bar-row { margin-bottom:1.3rem; }
+.bar-top { display:flex; justify-content:space-between; font-weight:600; font-size:.95rem; }
+.bar-bg { height:11px; border-radius:99px; background:rgba(255,255,255,.08); margin:.45rem 0 .25rem; overflow:hidden; }
+.bar-fill { height:100%; border-radius:99px; transform-origin:left; animation:grow 1.2s cubic-bezier(.2,.8,.2,1) both; }
+.bar-note { color:var(--muted); font-size:.74rem; }
 
-.section-heading {
-    font-size: 23px;
-    font-weight: 800;
-    color: #193B2D;
-    margin-top: 35px;
-    margin-bottom: 5px;
-}
-
-.section-description {
-    color: #7A8B80;
-    font-size: 13px;
-    margin-bottom: 18px;
-}
-
-.kpi-card {
-    background: white;
-    border: 1px solid #E2EBE3;
-    border-radius: 17px;
-    padding: 21px;
-    min-height: 135px;
-    box-shadow: 0 5px 18px rgba(25,59,45,0.04);
-    transition: all 0.25s ease;
-    animation: fadeUp 0.6s ease;
-}
-
-.kpi-card:hover {
-    transform: translateY(-5px);
-    box-shadow: 0 12px 25px rgba(25,59,45,0.09);
-}
-
-.kpi-icon {
-    font-size: 23px;
-    background: #EAF4EC;
-    padding: 9px;
-    border-radius: 11px;
-}
-
-.kpi-label {
-    color: #718078;
-    font-size: 13px;
-    font-weight: 600;
-    margin-top: 16px;
-}
-
-.kpi-value {
-    color: #193B2D;
-    font-size: 28px;
-    font-weight: 800;
-    margin-top: 4px;
-}
-
-.kpi-note {
-    color: #94A198;
-    font-size: 11px;
-    margin-top: 4px;
-}
-
-.panel {
-    background: white;
-    border: 1px solid #E2EBE3;
-    border-radius: 18px;
-    padding: 22px;
-    box-shadow: 0 5px 18px rgba(25,59,45,0.04);
-    animation: fadeUp 0.6s ease;
-}
-
-.panel-title {
-    font-size: 17px;
-    font-weight: 800;
-    color: #193B2D;
-}
-
-.panel-subtitle {
-    font-size: 12px;
-    color: #829087;
-    margin-top: 4px;
-    margin-bottom: 15px;
-}
-
-.model-card {
-    background: white;
-    border: 1px solid #E2EBE3;
-    border-radius: 18px;
-    padding: 23px;
-    transition: all 0.25s ease;
-}
-
-.model-card:hover {
-    transform: translateY(-4px);
-    box-shadow: 0 10px 25px rgba(25,59,45,0.08);
-}
-
-.model-tag {
-    background: #EAF4EC;
-    color: #286347;
-    padding: 6px 11px;
-    border-radius: 20px;
-    font-size: 11px;
-    font-weight: 800;
-}
-
-.result-card {
-    background: white;
-    border: 1px solid #DDE9DF;
-    border-radius: 18px;
-    padding: 24px;
-    text-align: center;
-    box-shadow: 0 6px 20px rgba(25,59,45,0.05);
-}
-
-.result-value {
-    color: #286347;
-    font-size: 23px;
-    font-weight: 800;
-    margin-top: 12px;
-}
-
-.result-label {
-    color: #718078;
-    font-size: 13px;
-    font-weight: 600;
-}
-
-.footer {
-    text-align: center;
-    color: #91A096;
-    font-size: 12px;
-    padding: 25px 0 5px;
-}
-
-@keyframes fadeUp {
-    from {
-        opacity: 0;
-        transform: translateY(15px);
-    }
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
-}
-
+/* ---------- collapsible panels ---------- */
 [data-testid="stExpander"] {
-    background: white;
-    border: 1px solid #E2EBE3;
-    border-radius: 13px;
+  background:var(--panel); border:1px solid var(--line) !important; border-radius:18px !important;
+  overflow:hidden; box-shadow:0 12px 34px rgba(0,0,0,.35); animation:rise .55s ease both;
+  transition:box-shadow .3s ease, border-color .3s ease, transform .3s ease;
 }
+[data-testid="stExpander"]:hover { box-shadow:var(--glow); transform:translateY(-3px); border-color:transparent !important; }
+[data-testid="stExpander"] summary { padding:1rem 1.3rem; font-family:'Manrope'; font-weight:700; font-size:1.1rem; color:var(--text); }
+[data-testid="stExpander"] summary:hover { background:var(--panel2); }
+[data-testid="stExpander"] summary svg { fill:var(--blue); color:var(--blue); }
+[data-testid="stExpander"] details[open] > div { animation:rise .35s ease both; }
 
-hr {
-    border-color: #E1EAE3;
+/* ---------- inputs ---------- */
+div[data-baseweb="select"] > div, div[data-testid="stNumberInput"] input, div[data-baseweb="input"] {
+  background:var(--panel2) !important; border:1px solid var(--line) !important; border-radius:12px !important; min-height:44px; color:var(--text) !important;
+  transition:all .2s ease;
 }
+div[data-baseweb="select"] *, div[data-testid="stNumberInput"] input { color:var(--text) !important; }
+div[data-baseweb="select"] svg { fill:var(--muted) !important; }
+div[data-testid="stNumberInput"] button { background:var(--panel2) !important; color:var(--text) !important; }
+div[data-baseweb="select"] > div:hover { border-color:var(--blue) !important; }
+div[data-baseweb="select"] > div:focus-within, div[data-testid="stNumberInput"] input:focus { border-color:var(--blue) !important; box-shadow:0 0 0 4px rgba(19,153,255,.25) !important; }
+div[data-baseweb="popover"] ul, div[data-baseweb="menu"] { background:var(--panel2) !important; }
+div[data-baseweb="popover"] li { color:var(--text) !important; background:transparent !important; }
+div[data-baseweb="popover"] li:hover { background:rgba(19,153,255,.25) !important; }
+[data-baseweb="tag"] { background:var(--blue) !important; border-radius:8px !important; }
+[data-testid="stForm"] { border:0; padding:0; background:transparent; }
+
+/* ---------- play-style button ---------- */
+.stButton > button, .stFormSubmitButton > button {
+  border:0 !important; border-radius:12px !important; color:#fff !important; font-weight:800 !important; font-size:1.05rem !important;
+  min-height:3.2rem; background:linear-gradient(100deg,#1399FF,#00D1FF) !important;
+  animation:beat 2.6s ease-in-out infinite; transition:transform .25s ease, filter .25s ease;
+}
+.stButton > button:hover, .stFormSubmitButton > button:hover { transform:translateY(-3px) scale(1.015); filter:brightness(1.12); }
+
+/* ---------- prediction results ---------- */
+.result {
+  position:relative; overflow:hidden; background:linear-gradient(145deg,var(--panel2),var(--panel));
+  border:1px solid var(--line); border-radius:22px; padding:1.8rem 1.9rem; min-height:170px; animation:pop .6s ease both;
+}
+.result:before { content:""; position:absolute; left:0; top:0; bottom:0; width:7px; background:var(--c); box-shadow:0 0 28px var(--c); }
+.result .model { color:var(--muted); font-weight:700; font-size:.85rem; }
+.result .label { font-family:'Manrope'; font-size:2.3rem; font-weight:800; margin:.5rem 0; letter-spacing:-1px; line-height:1.15; color:var(--c); text-shadow:0 0 28px var(--c); }
+.result .meaning { color:#B8C6D6; font-size:.95rem; }
+
+/* ---------- table, alerts, misc ---------- */
+.tbl { width:100%; border-collapse:collapse; font-size:.92rem; }
+.tbl th { text-align:left; color:var(--muted); font-weight:600; padding:.7rem 1rem; border-bottom:1px solid var(--line); }
+.tbl td { padding:.8rem 1rem; border-bottom:1px solid rgba(255,255,255,.05); transition:background .2s ease; }
+.tbl tr:hover td { background:rgba(19,153,255,.12); }
+[data-testid="stAlert"] { background:var(--panel) !important; border:1px solid var(--line); border-radius:14px; }
+[data-testid="stAlert"] * { color:var(--text) !important; }
+::-webkit-scrollbar { width:10px; } ::-webkit-scrollbar-thumb { background:linear-gradient(var(--blue),var(--violet)); border-radius:10px; }
+.footer { text-align:center; color:var(--muted); font-size:.78rem; padding:2.5rem 0 .5rem; }
+
+@media (max-width:900px) {
+  .block-container { padding:1rem; } .tiles { grid-template-columns:repeat(2,1fr); }
+  .hero { padding:2rem 1.4rem; min-height:0; }
+}
+@media (prefers-reduced-motion: reduce) { *, *:before, *:after { animation:none !important; transition:none !important; } }
 </style>
 """, unsafe_allow_html=True)
+
+
+def section(title, sub="", expanded=True):
+    """Collapsible card. Use with: with section('Title'):"""
+    box = st.expander(title, expanded=expanded)
+    if sub:
+        box.caption(sub)
+    return box
+
+
+def row_title(title, sub=""):
+    st.markdown(f'<div class="row-title">{title}<small>{sub}</small></div>', unsafe_allow_html=True)
+
+
+def style_fig(fig, height):
+    fig.update_layout(
+        height=height, margin=dict(t=10, b=10, l=10, r=10),
+        paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
+        font=dict(family="Inter", color="#C5D1DE"),
+    )
+    return fig
 
 
 # --------------------------------------------------
@@ -304,554 +235,350 @@ categorical_columns = schema["categorical_columns"]
 numerical_columns = schema["numerical_columns"]
 feature_columns = X_train.columns.tolist()
 
-
 # --------------------------------------------------
 # SIDEBAR
 # --------------------------------------------------
 
 with st.sidebar:
-    st.markdown("# 🏥 Diabetes AI")
-    st.caption("READMISSION ANALYTICS PLATFORM")
+    st.markdown("## 🏥 Diabetes Readmission")
+    st.caption("Machine learning project")
     st.markdown("---")
-
-    st.markdown("### Project")
-    st.write("Diabetes Hospital Readmission Prediction")
-
+    st.markdown("**Dataset**")
+    st.write("UCI Diabetes 130-US Hospitals, 1999–2008")
+    st.markdown("**Models**")
+    st.write("CatBoost (balanced)")
+    st.write("LightGBM (balanced)")
     st.markdown("---")
-    st.markdown("### Model Information")
-
-    st.success("CatBoost Balanced")
-    st.success("LightGBM Balanced")
-
-    st.markdown("---")
-    st.markdown("### Dataset")
-    st.write("UCI Diabetes 130-US Hospitals")
-    st.write("1999–2008")
-
-    st.markdown("---")
-    st.caption("Academic Machine Learning Project")
-
+    st.caption("Academic demonstration. Not for clinical use.")
 
 # --------------------------------------------------
-# MAIN HERO
+# TOP BAR AND HERO
 # --------------------------------------------------
 
 st.markdown("""
-<div class="hero">
-    <span class="hero-tag">● MACHINE LEARNING ANALYTICS</span>
-    <h1>Diabetes Readmission Prediction</h1>
-    <p>
-        An intelligent analytics platform to explore hospital readmission
-        patterns and compare machine learning predictions.
-    </p>
+<div class="topbar">
+    <div class="brand">diabetes<span>.ai</span></div>
+    <div class="pill">Academic demo · not for clinical use</div>
 </div>
-""", unsafe_allow_html=True)
-
-
-# ==================================================
-# 1. OVERVIEW SECTION
-# ==================================================
-
-st.markdown('<div class="section-heading">Dashboard Overview</div>',
-            unsafe_allow_html=True)
-
-st.markdown(
-    '<div class="section-description">A quick overview of the dataset and project.</div>',
-    unsafe_allow_html=True
-)
-
-kpis = [
-    ("🏥", "Total Encounters", "101,766", "Hospital records"),
-    ("👥", "Unique Patients", "71,518", "Individual patients"),
-    ("🧬", "Original Features", "50", "Dataset variables"),
-    ("🏢", "Hospitals", "130", "Healthcare centres")
-]
-
-cols = st.columns(4, gap="medium")
-
-for col, item in zip(cols, kpis):
-    icon, label, value, note = item
-
-    with col:
-        st.markdown(f"""
-        <div class="kpi-card">
-            <div><span class="kpi-icon">{icon}</span></div>
-            <div class="kpi-label">{label}</div>
-            <div class="kpi-value">{value}</div>
-            <div class="kpi-note">{note}</div>
-        </div>
-        """, unsafe_allow_html=True)
-
-
-# --------------------------------------------------
-# READMISSION DISTRIBUTION
-# --------------------------------------------------
-
-st.markdown('<div class="section-heading">Readmission Analysis</div>',
-            unsafe_allow_html=True)
-
-st.markdown(
-    '<div class="section-description">Distribution of the three target categories in the original dataset.</div>',
-    unsafe_allow_html=True
-)
-
-distribution = pd.DataFrame({
-    "Category": [
-        "No Readmission",
-        "After 30 Days",
-        "Within 30 Days"
-    ],
-    "Encounters": [54864, 35545, 11357]
-})
-
-left, right = st.columns([1.15, 0.85], gap="large")
-
-with left:
-    fig = px.pie(
-        distribution,
-        names="Category",
-        values="Encounters",
-        hole=0.65,
-        color="Category",
-        color_discrete_map={
-            "No Readmission": "#286347",
-            "After 30 Days": "#83B99A",
-            "Within 30 Days": "#E5AE64"
-        }
-    )
-
-    fig.update_traces(
-        textposition="outside",
-        textinfo="percent"
-    )
-
-    fig.update_layout(
-        height=360,
-        margin=dict(t=15, b=20, l=10, r=10),
-        paper_bgcolor="rgba(0,0,0,0)",
-        plot_bgcolor="rgba(0,0,0,0)",
-        legend=dict(orientation="h", y=-0.12),
-        font=dict(family="DM Sans", color="#52665A")
-    )
-
-    st.markdown('<div class="panel"><div class="panel-title">Readmission Distribution</div><div class="panel-subtitle">Percentage of encounters by outcome</div>',
-                unsafe_allow_html=True)
-    st.plotly_chart(fig, use_container_width=True,
-                    config={"displayModeBar": False})
-    st.markdown('</div>', unsafe_allow_html=True)
-
-with right:
-    st.markdown('<div class="panel"><div class="panel-title">Category Breakdown</div><div class="panel-subtitle">Number of encounters in each category</div>',
-                unsafe_allow_html=True)
-
-    total = distribution["Encounters"].sum()
-
-    for _, row in distribution.iterrows():
-        percentage = row["Encounters"] / total * 100
-
-        st.metric(
-            row["Category"],
-            f'{row["Encounters"]:,}',
-            f"{percentage:.2f}%"
-        )
-
-    st.markdown('</div>', unsafe_allow_html=True)
-
-
-# ==================================================
-# 2. MAKE PREDICTION SECTION
-# ==================================================
-
-st.markdown('<div class="section-heading">Make a Prediction</div>',
-            unsafe_allow_html=True)
-
-st.markdown(
-    '<div class="section-description">Enter encounter information and compare predictions from both trained models.</div>',
-    unsafe_allow_html=True
-)
-
-st.markdown("""
-<div class="panel">
-    <div class="panel-title">Patient Encounter Information</div>
-    <div class="panel-subtitle">
-        Complete the input fields below. Default values are taken from
-        the training dataset and are only starting values.
+<div class="hero">
+    <div class="badge">NEW ANALYSIS</div>
+    <h1>Will this patient come back?</h1>
+    <p>Compare two machine-learning models on 101,766 hospital encounters and see who gets readmitted, and when.</p>
+    <div class="chips">
+        <span class="chip">🧠 2 models</span><span class="chip">🏥 130 hospitals</span><span class="chip">📅 1999–2008</span>
     </div>
 </div>
 """, unsafe_allow_html=True)
 
+tab_overview, tab_predict, tab_perf, tab_about = st.tabs(
+    ["Overview", "Predict", "Model performance", "About"]
+)
+
+# ==================================================
+# OVERVIEW
+# ==================================================
+
+with tab_overview:
+    row_title("Trending in the data", "Dataset at a glance")
+    tiles = [
+        ("t1", "🏥", "Hospital encounters", "101,766"),
+        ("t2", "👥", "Unique patients", "71,518"),
+        ("t3", "🧬", "Original features", "50"),
+        ("t4", "🏢", "Hospitals", "130"),
+    ]
+    html = '<div class="tiles">'
+    for i, (cls, icon, label, value) in enumerate(tiles):
+        html += (f'<div class="tile {cls}" style="animation-delay:{i * 0.12}s">'
+                 f'<div class="ico">{icon}</div><div class="lab">{label}</div>'
+                 f'<div class="val">{value}</div></div>')
+    st.markdown(html + '</div>', unsafe_allow_html=True)
+
+    row_title("Readmission outcomes", "What happens after discharge")
+
+    distribution = pd.DataFrame({
+        "Category": ["No readmission", "After 30 days", "Within 30 days"],
+        "Encounters": [54864, 35545, 11357],
+    })
+    total = distribution["Encounters"].sum()
+    bar_colors = ["#34D399", "#FBBF24", "#FB7185"]
+
+    left, right = st.columns([1.3, 1], gap="large")
+
+    with left:
+        with section("📊 Share of encounters", "Each of the three target classes"):
+            fig = px.pie(
+                distribution, names="Category", values="Encounters", hole=0.62,
+                color="Category", color_discrete_map=dict(zip(distribution["Category"], bar_colors)),
+            )
+            fig.update_traces(textposition="outside", textinfo="percent",
+                              marker=dict(line=dict(color="#1A242F", width=3)))
+            fig.update_layout(legend=dict(orientation="h", y=-0.08))
+            st.plotly_chart(style_fig(fig, 350), use_container_width=True,
+                            config={"displayModeBar": False})
+
+    with right:
+        with section("🔢 Encounter counts", "Number of encounters per outcome"):
+            html = ""
+            for (_, row), color in zip(distribution.iterrows(), bar_colors):
+                pct = row["Encounters"] / total * 100
+                html += (
+                    f'<div class="bar-row"><div class="bar-top"><span>{row["Category"]}</span>'
+                    f'<b>{row["Encounters"]:,}</b></div>'
+                    f'<div class="bar-bg"><div class="bar-fill" style="width:{pct:.1f}%;background:{color};'
+                    f'box-shadow:0 0 14px {color};"></div></div>'
+                    f'<div class="bar-note">{pct:.1f}% of total</div></div>'
+                )
+            st.markdown(html, unsafe_allow_html=True)
+
+# ==================================================
+# PREDICT
+# ==================================================
 
 def create_input(column):
     """Create an input using the training data's feature type."""
+    label = column.replace("_", " ").title()
 
     if column in categorical_columns:
-        values = X_train[column].dropna().astype(str).unique().tolist()
-        values = sorted(values)
-
+        values = sorted(X_train[column].dropna().astype(str).unique().tolist())
         if not values:
             values = ["Unknown"]
 
-        default_value = str(X_train[column].mode().iloc[0]) if not X_train[column].mode().empty else values[0]
-
+        mode = X_train[column].mode()
+        default_value = str(mode.iloc[0]) if not mode.empty else values[0]
         if default_value not in values:
             values.insert(0, default_value)
 
-        return st.selectbox(
-            column.replace("_", " ").title(),
-            options=values,
-            index=values.index(default_value),
-            key=f"input_{column}"
-        )
+        return st.selectbox(label, options=values,
+                            index=values.index(default_value),
+                            key=f"input_{column}")
 
     median_value = X_train[column].median()
-
     if pd.isna(median_value):
         median_value = 0
 
-    return st.number_input(
-        column.replace("_", " ").title(),
-        value=float(median_value),
-        step=1.0,
-        key=f"input_{column}"
-    )
+    return st.number_input(label, value=float(median_value), step=1.0,
+                           key=f"input_{column}")
 
 
-with st.form("combined_prediction_form"):
+MEDICATION_PREFIXES = (
+    "metformin", "repaglinide", "nateglinide", "chlorpropamide", "glimepiride",
+    "glipizide", "glyburide", "pioglitazone", "rosiglitazone", "acarbose",
+    "miglitol", "insulin", "change", "diabetesMed",
+)
 
-    patient_data = {}
+NO_READMIT = ("No readmission", "#34D399", "Not expected to return to hospital.")
+AFTER_30 = ("After 30 days", "#FBBF24", "Expected to return, but later than 30 days.")
+WITHIN_30 = ("Within 30 days", "#FB7185", "Expected to return within 30 days.")
 
-    # Demographic fields
-    with st.expander("👤 Demographic Information", expanded=True):
-        cols = st.columns(3)
+OUTCOMES = {
+    "No Readmission": NO_READMIT,
+    "Readmission After 30 Days": AFTER_30,
+    "Readmission Within 30 Days": WITHIN_30,
+    "NO": NO_READMIT,
+    ">30": AFTER_30,
+    "<30": WITHIN_30,
+}
 
-        demographic_fields = [
-            "race", "gender", "age", "payer_code",
-            "medical_specialty"
-        ]
 
-        for i, column in enumerate(demographic_fields):
-            if column in feature_columns:
-                with cols[i % 3]:
-                    patient_data[column] = create_input(column)
+def result_card(model_name, prediction):
+    title, color, meaning = OUTCOMES.get(str(prediction), (str(prediction), "#1399FF", ""))
+    st.markdown(f"""
+    <div class="result" style="--c:{color};">
+        <div class="model">{model_name}</div>
+        <div class="label">{title}</div>
+        <div class="meaning">{meaning}</div>
+    </div>
+    """, unsafe_allow_html=True)
 
-    # Admission fields
-    with st.expander("🏥 Admission Information", expanded=True):
-        cols = st.columns(3)
 
-        admission_fields = [
-            "admission_type_id",
-            "discharge_disposition_id",
-            "admission_source_id",
-            "time_in_hospital",
-            "number_outpatient",
-            "number_emergency",
-            "number_inpatient"
-        ]
+with tab_predict:
+    row_title("Patient details", "Fields start at typical values. Change what applies.")
 
-        for i, column in enumerate(admission_fields):
-            if column in feature_columns:
-                with cols[i % 3]:
-                    patient_data[column] = create_input(column)
+    if MODEL_ERROR is not None:
+        st.warning(f"Predictions are unavailable because the models failed to load: {MODEL_ERROR}")
 
-    # Clinical fields
-    with st.expander("🧪 Clinical Information"):
-        cols = st.columns(3)
+    with st.form("combined_prediction_form"):
+        patient_data = {}
 
-        clinical_fields = [
-            "num_lab_procedures",
-            "num_procedures",
-            "num_medications",
-            "number_diagnoses",
-            "max_glu_serum",
-            "A1Cresult",
-            "diag_1",
-            "diag_2",
-            "diag_3"
-        ]
-
-        for i, column in enumerate(clinical_fields):
-            if column in feature_columns:
-                with cols[i % 3]:
-                    patient_data[column] = create_input(column)
-
-    # Medication fields
-    with st.expander("💊 Medication Information"):
-        medication_fields = [
-            col for col in feature_columns
-            if col.startswith("metformin")
-            or col.startswith("repaglinide")
-            or col.startswith("nateglinide")
-            or col.startswith("chlorpropamide")
-            or col.startswith("glimepiride")
-            or col.startswith("glipizide")
-            or col.startswith("glyburide")
-            or col.startswith("pioglitazone")
-            or col.startswith("rosiglitazone")
-            or col.startswith("acarbose")
-            or col.startswith("miglitol")
-            or col.startswith("insulin")
-            or col.startswith("glyburide-metformin")
-            or col.startswith("glipizide-metformin")
-            or col.startswith("metformin-rosiglitazone")
-            or col.startswith("metformin-pioglitazone")
-            or col.startswith("change")
-            or col.startswith("diabetesMed")
-        ]
-
-        cols = st.columns(3)
-
-        for i, column in enumerate(medication_fields):
-            if column not in patient_data:
-                with cols[i % 3]:
-                    patient_data[column] = create_input(column)
-
-    # Remaining features
-    remaining_fields = [
-        col for col in feature_columns
-        if col not in patient_data
-    ]
-
-    if remaining_fields:
-        with st.expander("📋 Other Encounter Information"):
+        with st.expander("👤 Demographics", expanded=True):
             cols = st.columns(3)
+            for i, column in enumerate(["race", "gender", "age", "payer_code", "medical_specialty"]):
+                if column in feature_columns:
+                    with cols[i % 3]:
+                        patient_data[column] = create_input(column)
 
-            for i, column in enumerate(remaining_fields):
+        with st.expander("🏥 Admission", expanded=True):
+            cols = st.columns(3)
+            for i, column in enumerate([
+                "admission_type_id", "discharge_disposition_id", "admission_source_id",
+                "time_in_hospital", "number_outpatient", "number_emergency", "number_inpatient",
+            ]):
+                if column in feature_columns:
+                    with cols[i % 3]:
+                        patient_data[column] = create_input(column)
+
+        with st.expander("🧪 Clinical"):
+            cols = st.columns(3)
+            for i, column in enumerate([
+                "num_lab_procedures", "num_procedures", "num_medications", "number_diagnoses",
+                "max_glu_serum", "A1Cresult", "diag_1", "diag_2", "diag_3",
+            ]):
+                if column in feature_columns:
+                    with cols[i % 3]:
+                        patient_data[column] = create_input(column)
+
+        with st.expander("💊 Medications"):
+            medication_fields = [
+                c for c in feature_columns
+                if c.startswith(MEDICATION_PREFIXES) and c not in patient_data
+            ]
+            cols = st.columns(3)
+            for i, column in enumerate(medication_fields):
                 with cols[i % 3]:
                     patient_data[column] = create_input(column)
 
-    submitted = st.form_submit_button(
-        "Generate Prediction",
-        use_container_width=True
+        remaining_fields = [c for c in feature_columns if c not in patient_data]
+        if remaining_fields:
+            with st.expander("📋 Other"):
+                cols = st.columns(3)
+                for i, column in enumerate(remaining_fields):
+                    with cols[i % 3]:
+                        patient_data[column] = create_input(column)
+
+        submitted = st.form_submit_button("▶  Predict readmission", use_container_width=True)
+
+    if submitted:
+        try:
+            from prediction import predict_both
+        except Exception as import_error:
+            predict_both = None
+            st.error(f"The models failed to load: {import_error}")
+
+        if predict_both is not None:
+            try:
+                patient_data = {c: patient_data[c] for c in feature_columns}
+                predictions = predict_both(patient_data)
+
+                row_title("Results", "Both models, side by side")
+                r1, r2 = st.columns(2, gap="large")
+                with r1:
+                    result_card("CatBoost", predictions["CatBoost"])
+                with r2:
+                    result_card("LightGBM", predictions["LightGBM"])
+
+                st.write("")
+                if predictions["CatBoost"] == predictions["LightGBM"]:
+                    st.success("Both models agree.")
+                else:
+                    st.warning("The models disagree. Treat this prediction with extra caution.")
+
+                st.caption("Predictions come from historical data. They are not a medical diagnosis.")
+            except Exception as error:
+                st.error(f"Prediction failed: {error}")
+
+# ==================================================
+# MODEL PERFORMANCE
+# ==================================================
+
+with tab_perf:
+    performance_file = next(
+        (p for p in [
+            BASE_DIR / "results" / "cleaned_model_evaluation" / "model_comparison.csv",
+            BASE_DIR / "results" / "model_comparison.csv",
+        ] if p.exists()),
+        None,
     )
 
+    if performance_file is None:
+        st.info("No model comparison file found. Run your evaluation script to create "
+                "results/model_comparison.csv, then reload this page.")
+    else:
+        performance = pd.read_csv(performance_file)
+        row_title("Scoreboard", "How the models performed")
 
-if submitted:
-    try:
-        # Keep exact model feature order
-        patient_data = {
-            column: patient_data[column]
-            for column in feature_columns
-        }
+        with section("📋 Model comparison", "Results from the evaluation script"):
+            st.markdown(
+                performance.to_html(index=False, classes="tbl", border=0,
+                                    float_format=lambda x: f"{x:.4f}"),
+                unsafe_allow_html=True,
+            )
 
-        predictions = predict_both(patient_data)
+        numeric_cols = performance.select_dtypes(include="number").columns.tolist()
+        text_cols = performance.select_dtypes(exclude="number").columns.tolist()
 
-        st.markdown("### Prediction Results")
+        if numeric_cols:
+            with section("📈 Compare metrics", "Pick the metrics to plot"):
+                chosen = st.multiselect("Metrics", numeric_cols, default=numeric_cols[:2])
+                if chosen:
+                    id_col = text_cols[0] if text_cols else None
+                    data = performance.copy()
+                    if id_col is None:
+                        data["Model"] = data.index.astype(str)
+                        id_col = "Model"
+                    long = data.melt(id_vars=id_col, value_vars=chosen,
+                                     var_name="Metric", value_name="Score")
+                    fig = px.bar(long, x=id_col, y="Score", color="Metric", barmode="group",
+                                 color_discrete_sequence=["#1399FF", "#8B5CF6", "#00D1FF", "#F472B6"])
+                    fig.update_layout(xaxis_title=None,
+                                      xaxis=dict(gridcolor="rgba(255,255,255,.06)"),
+                                      yaxis=dict(gridcolor="rgba(255,255,255,.08)"))
+                    st.plotly_chart(style_fig(fig, 390), use_container_width=True,
+                                    config={"displayModeBar": False})
 
-        result1, result2 = st.columns(2, gap="large")
+    row_title("Meet the models")
+    m1, m2 = st.columns(2, gap="large")
+    with m1:
+        with section("🐱 CatBoost", "Gradient boosting built for categorical data", expanded=False):
+            st.write("Trained with class balancing so the smaller readmission classes are not ignored.")
+    with m2:
+        with section("⚡ LightGBM", "Fast, memory-efficient gradient boosting", expanded=False):
+            st.write("Trained with class balancing so the smaller readmission classes are not ignored.")
 
-        with result1:
-            st.markdown(f"""
-            <div class="result-card">
-                <div class="result-label">CATBOOST BALANCED</div>
-                <div class="result-value">{predictions["CatBoost"]}</div>
-            </div>
-            """, unsafe_allow_html=True)
+# ==================================================
+# ABOUT
+# ==================================================
 
-        with result2:
-            st.markdown(f"""
-            <div class="result-card">
-                <div class="result-label">LIGHTGBM BALANCED</div>
-                <div class="result-value">{predictions["LightGBM"]}</div>
-            </div>
-            """, unsafe_allow_html=True)
-
-        if predictions["CatBoost"] == predictions["LightGBM"]:
-            st.success("Both models produced the same classification.")
-        else:
-            st.warning("The models produced different classifications. Review the model outputs carefully.")
-
-        st.caption(
-            "These are model classifications from historical data, "
-            "not medical diagnoses or clinical recommendations."
+with tab_about:
+    row_title("The story", "Why this project exists")
+    with section("🩺 Diabetes hospital readmission prediction", "Classifying readmission outcomes from hospital records"):
+        st.write(
+            "This project uses historical electronic health records to classify "
+            "whether a patient with diabetes is readmitted, and compares two "
+            "machine learning models: CatBoost and LightGBM."
         )
 
-    except Exception as error:
-        st.error(f"Prediction failed: {error}")
+    a1, a2 = st.columns(2, gap="large")
 
+    with a1:
+        with section("🎯 What this project does"):
+            st.markdown("""
+- Cleans and preprocesses hospital encounter data
+- Explores readmission patterns and key features
+- Trains CatBoost and LightGBM classifiers
+- Compares models on accuracy, Macro-F1 and class-wise recall
+- Demonstrates predictions in this dashboard
+""")
+        with section("🏷️ Prediction classes", expanded=False):
+            st.markdown("""
+- **NO:** no readmission
+- **<30:** readmitted within 30 days
+- **>30:** readmitted after 30 days
+""")
 
-# ==================================================
-# 3. MODEL PERFORMANCE SECTION
-# ==================================================
+    with a2:
+        with section("🗂️ Dataset"):
+            st.markdown("""
+**Diabetes 130-US Hospitals, 1999–2008**
+- 101,766 hospital encounters
+- 71,518 unique patients
+- 130 hospitals
+""")
+        with section("🛠️ Tools", expanded=False):
+            st.markdown("Python, Pandas, NumPy, Scikit-learn, CatBoost, LightGBM, Plotly, Streamlit")
 
-st.markdown('<div class="section-heading">Model Performance</div>',
-            unsafe_allow_html=True)
-
-st.markdown(
-    '<div class="section-description">Evaluation results for the trained CatBoost and LightGBM models.</div>',
-    unsafe_allow_html=True
-)
-
-performance_paths = [
-    BASE_DIR / "results" / "cleaned_model_evaluation" / "model_comparison.csv",
-    BASE_DIR / "results" / "model_comparison.csv"
-]
-
-performance_file = next(
-    (path for path in performance_paths if path.exists()),
-    None
-)
-
-if performance_file is not None:
-    performance = pd.read_csv(performance_file)
-
-    st.dataframe(
-        performance,
-        use_container_width=True,
-        hide_index=True
-    )
-
-    numeric_columns_found = performance.select_dtypes(
-        include="number"
-    ).columns.tolist()
-
-    if numeric_columns_found:
-        st.markdown("### Evaluation Metrics")
-
-        chart_columns = st.multiselect(
-            "Select metrics to compare",
-            options=numeric_columns_found,
-            default=numeric_columns_found[:2]
-        )
-
-        if chart_columns:
-            chart_data = performance[
-                chart_columns
-            ]
-
-            if len(performance.columns) > 0:
-                first_text_column = performance.select_dtypes(
-                    exclude="number"
-                ).columns
-
-                if len(first_text_column) > 0:
-                    chart_data = chart_data.copy()
-                    chart_data.index = performance[
-                        first_text_column[0]
-                    ].astype(str)
-
-            st.bar_chart(chart_data)
-
-else:
-    st.info(
-        "The latest cleaned-model evaluation report was not found. "
-        "Run your evaluation script to generate the model comparison CSV. "
-        "The dashboard will display the actual results when that file is available."
-    )
-
-st.markdown("### Models Used")
-
-model1, model2 = st.columns(2, gap="large")
-
-with model1:
-    st.markdown("""
-    <div class="model-card">
-        <span class="model-tag">MODEL 01</span>
-        <h3>CatBoost</h3>
-        <p style="color:#718078;">
-            A gradient boosting algorithm designed to handle
-            categorical features effectively.
-        </p>
-        <b style="color:#286347;">Class-balanced training</b>
-    </div>
-    """, unsafe_allow_html=True)
-
-with model2:
-    st.markdown("""
-    <div class="model-card">
-        <span class="model-tag">MODEL 02</span>
-        <h3>LightGBM</h3>
-        <p style="color:#718078;">
-            An efficient gradient boosting framework designed
-            for high-performance learning.
-        </p>
-        <b style="color:#286347;">Class-balanced training</b>
-    </div>
-    """, unsafe_allow_html=True)
-
-
-# ==================================================
-# 4. ABOUT PROJECT SECTION
-# ==================================================
-
-st.markdown('<div class="section-heading">About the Project</div>',
-            unsafe_allow_html=True)
+    st.warning("Academic demonstration only. Do not use for real patient-care decisions.")
 
 st.markdown(
-    '<div class="section-description">Project background, objectives, dataset and technology stack.</div>',
-    unsafe_allow_html=True
+    '<div class="footer">Diabetes Readmission Prediction · Academic machine learning project</div>',
+    unsafe_allow_html=True,
 )
-
-st.markdown("""
-<div class="panel">
-    <div class="panel-title">
-        Diabetes Hospital Readmission Prediction Using Machine Learning
-    </div>
-    <p style="color:#718078;line-height:1.8;margin-top:12px;">
-        This project uses historical electronic health record data to
-        classify hospital readmission outcomes for patients with diabetes.
-        It compares two machine learning algorithms: CatBoost and LightGBM.
-    </p>
-</div>
-""", unsafe_allow_html=True)
-
-about1, about2 = st.columns(2, gap="large")
-
-with about1:
-    st.markdown("### Project Objectives")
-
-    st.markdown("""
-    - Clean and preprocess hospital encounter data.
-    - Explore readmission patterns and important features.
-    - Train CatBoost and LightGBM classification models.
-    - Compare models using accuracy, Macro-F1 and class-wise recall.
-    - Demonstrate predictions through an interactive dashboard.
-    """)
-
-    st.markdown("### Dataset")
-
-    st.markdown("""
-    **Diabetes 130-US Hospitals for Years 1999–2008**
-
-    - 101,766 hospital encounters
-    - 71,518 unique patients
-    - 130 hospitals
-    - Three readmission outcome categories
-    """)
-
-with about2:
-    st.markdown("### Technologies Used")
-
-    st.markdown("""
-    - Python
-    - Pandas and NumPy
-    - Scikit-learn
-    - CatBoost
-    - LightGBM
-    - Plotly
-    - Streamlit
-    """)
-
-    st.markdown("### Prediction Categories")
-
-    st.markdown("""
-    - **NO:** No readmission
-    - **<30:** Readmission within 30 days
-    - **>30:** Readmission after 30 days
-    """)
-
-st.warning(
-    "Academic demonstration only. This application is not a medical "
-    "diagnostic tool and must not be used for real patient-care decisions."
-)
-
-
-# --------------------------------------------------
-# FOOTER
-# --------------------------------------------------
-
-st.markdown("""
-<div class="footer">
-    DIABETES AI • READMISSION ANALYTICS PLATFORM<br>
-    Academic Machine Learning Project | UCI Historical Dataset
-</div>
-""", unsafe_allow_html=True)
