@@ -284,7 +284,7 @@ with tab_overview:
                 legend=dict(orientation="h",y=-.08))
             fig.update_xaxes(automargin=True,gridcolor="#2a2a2a")
             fig.update_yaxes(automargin=True,gridcolor="#2a2a2a")
-            st.plotly_chart(fig,use_container_width=True,theme=None,config={"displayModeBar":False})
+            st.plotly_chart(fig,width="stretch",theme=None,config={"displayModeBar":False})
     with right:
         with st.container(border=True):
             panel_header("Encounter counts","Number of encounters in each outcome")
@@ -475,17 +475,17 @@ def show_patient(result):
             fields = [c for c in REGISTER_FIELDS if c in history.columns]
             st.dataframe(pd.DataFrame({"Field": [REGISTER_FIELDS[c] for c in fields],
                                        "Value": [str(latest[c]) for c in fields]}),
-                         use_container_width=True, hide_index=True)
+                         width="stretch", hide_index=True)
             st.caption("Details not asked at registration use typical values from the training data, "
                        "so treat this prediction as a rough estimate.")
     else:
         with st.expander("\U0001F3E5 Hospital encounter history", expanded=False):
             columns = [c for c in ["encounter_id", "admission_type_id", "admission_source_id", "discharge_disposition_id", "time_in_hospital", "num_lab_procedures", "num_procedures", "num_medications", "number_outpatient", "number_emergency", "number_inpatient", "readmitted"] if c in history.columns]
-            st.dataframe(history[columns].iloc[::-1], use_container_width=True, hide_index=True)
+            st.dataframe(history[columns].iloc[::-1], width="stretch", hide_index=True)
         with st.expander("\U0001F9EC Patient details", expanded=False):
             fields = [c for c in ["race", "gender", "age", "payer_code", "medical_specialty", "diag_1", "diag_2", "diag_3", "max_glu_serum", "A1Cresult"] if c in history.columns]
             st.dataframe(pd.DataFrame({"Field": fields, "Recorded value": [str(latest[c]) for c in fields]}),
-                         use_container_width=True, hide_index=True)
+                         width="stretch", hide_index=True)
 
     st.caption("Academic prediction, not a medical diagnosis.")
 
@@ -534,7 +534,7 @@ with tab_predict:
             for i, column in enumerate(fields):
                 with grid[i % 3]:
                     values[column] = register_input(column, REGISTER_FIELDS[column], key=f"reg_{column}")
-            register_submitted = st.form_submit_button("Register patient", use_container_width=True)
+            register_submitted = st.form_submit_button("Register patient", width="stretch")
 
         if register_submitted:
             pid = normalize_patient_id(new_id)
@@ -556,7 +556,7 @@ with tab_predict:
         row_title("Edit saved details", "For patients registered in this dashboard")
         with st.form("edit_load_form"):
             edit_id = st.text_input("Patient ID", key="edit_id")
-            load_submitted = st.form_submit_button("Load saved details", use_container_width=True)
+            load_submitted = st.form_submit_button("Load saved details", width="stretch")
 
         if load_submitted:
             st.session_state.pop("editing", None)
@@ -587,7 +587,7 @@ with tab_predict:
                             changes[column] = register_input(column, REGISTER_FIELDS[column],
                                                              key=f"edit_{pid}_{column}",
                                                              current=saved.get(column))
-                    save_submitted = st.form_submit_button("Save changes", use_container_width=True)
+                    save_submitted = st.form_submit_button("Save changes", width="stretch")
 
                 if save_submitted:
                     if not updated_name.strip():
@@ -633,7 +633,7 @@ with tab_perf:
         performance = pd.read_csv(performance_file)
         with st.container(border=True):
             panel_header("Model comparison table","Metrics saved by your evaluation script.")
-            st.dataframe(performance,use_container_width=True,hide_index=True)
+            st.dataframe(performance,width="stretch",hide_index=True)
         numeric_cols = performance.select_dtypes(include="number").columns.tolist()
         text_cols = performance.select_dtypes(exclude="number").columns.tolist()
         if numeric_cols:
@@ -655,7 +655,7 @@ with tab_perf:
                         font=dict(family="DM Sans",color="#eeeeee"),xaxis_title=None)
                     fig.update_xaxes(automargin=True,gridcolor="#2a2a2a")
                     fig.update_yaxes(automargin=True,gridcolor="#2a2a2a")
-                    st.plotly_chart(fig,use_container_width=True,theme=None,config={"displayModeBar":False})
+                    st.plotly_chart(fig,width="stretch",theme=None,config={"displayModeBar":False})
     else:
         st.info("The model_comparison.csv file was not found in the expected results folders. The dashboard will show the charts automatically when that evaluation file is present.")
     a,b = st.columns(2,gap="large")
@@ -683,7 +683,7 @@ with tab_visuals:
             fig.update_traces(textposition="outside",textinfo="percent")
             fig.update_xaxes(automargin=True,gridcolor="#2a2a2a")
             fig.update_yaxes(automargin=True,gridcolor="#2a2a2a")
-            st.plotly_chart(fig,use_container_width=True,theme=None,config={"displayModeBar":False})
+            st.plotly_chart(fig,width="stretch",theme=None,config={"displayModeBar":False})
     with v2:
         with st.container(border=True):
             panel_header("Encounter volume","Number of encounters in each outcome class")
@@ -693,7 +693,7 @@ with tab_visuals:
                 paper_bgcolor="rgba(0,0,0,0)",plot_bgcolor="rgba(0,0,0,0)",font=dict(color="#eeeeee"),xaxis_title=None)
             fig2.update_xaxes(automargin=True,gridcolor="#2a2a2a")
             fig2.update_yaxes(automargin=True,gridcolor="#2a2a2a")
-            st.plotly_chart(fig2,use_container_width=True,theme=None,config={"displayModeBar":False})
+            st.plotly_chart(fig2,width="stretch",theme=None,config={"displayModeBar":False})
 
 # --------------------------- MODELS ---------------------------
 with tab_models:
