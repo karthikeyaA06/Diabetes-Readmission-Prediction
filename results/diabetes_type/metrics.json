@@ -1,0 +1,160 @@
+{
+  "counts": {
+    "train": {
+      "Type 2 or unspecified": 25477,
+      "Type 1": 4797
+    },
+    "test": {
+      "Type 2 or unspecified": 6341,
+      "Type 1": 1155
+    }
+  },
+  "features": [
+    "race",
+    "gender",
+    "age",
+    "admission_type_id",
+    "discharge_disposition_id",
+    "admission_source_id",
+    "time_in_hospital",
+    "payer_code",
+    "medical_specialty",
+    "num_lab_procedures",
+    "num_procedures",
+    "num_medications",
+    "number_outpatient",
+    "number_emergency",
+    "number_inpatient",
+    "number_diagnoses",
+    "max_glu_serum",
+    "A1Cresult",
+    "metformin",
+    "repaglinide",
+    "nateglinide",
+    "chlorpropamide",
+    "glimepiride",
+    "acetohexamide",
+    "glipizide",
+    "glyburide",
+    "tolbutamide",
+    "pioglitazone",
+    "rosiglitazone",
+    "acarbose",
+    "miglitol",
+    "troglitazone",
+    "tolazamide",
+    "examide",
+    "citoglipton",
+    "insulin",
+    "glyburide-metformin",
+    "glipizide-metformin",
+    "glimepiride-pioglitazone",
+    "metformin-rosiglitazone",
+    "metformin-pioglitazone",
+    "change",
+    "diabetesMed"
+  ],
+  "categorical": [
+    "race",
+    "gender",
+    "age",
+    "payer_code",
+    "medical_specialty",
+    "max_glu_serum",
+    "A1Cresult",
+    "metformin",
+    "repaglinide",
+    "nateglinide",
+    "chlorpropamide",
+    "glimepiride",
+    "acetohexamide",
+    "glipizide",
+    "glyburide",
+    "tolbutamide",
+    "pioglitazone",
+    "rosiglitazone",
+    "acarbose",
+    "miglitol",
+    "troglitazone",
+    "tolazamide",
+    "examide",
+    "citoglipton",
+    "insulin",
+    "glyburide-metformin",
+    "glipizide-metformin",
+    "glimepiride-pioglitazone",
+    "metformin-rosiglitazone",
+    "metformin-pioglitazone",
+    "change",
+    "diabetesMed"
+  ],
+  "majority_baseline_accuracy": 84.59178228388474,
+  "models": {
+    "CatBoost": {
+      "accuracy": 77.50800426894344,
+      "macro_f1": 67.64976819805743,
+      "macro_precision": 65.96071224861346,
+      "macro_recall": 75.41141925939276,
+      "roc_auc": 0.840261173930942,
+      "per_class": {
+        "Type 2 or unspecified": {
+          "precision": 0.9397317211411298,
+          "recall": 0.7844188613783315,
+          "support": 6341.0
+        },
+        "Type 1": {
+          "precision": 0.37948252383113934,
+          "recall": 0.7238095238095238,
+          "support": 1155.0
+        }
+      },
+      "confusion_matrix": [
+        [
+          4974,
+          1367
+        ],
+        [
+          319,
+          836
+        ]
+      ],
+      "classes": [
+        "Type 2 or unspecified",
+        "Type 1"
+      ]
+    },
+    "LightGBM": {
+      "accuracy": 78.7486659551761,
+      "macro_f1": 68.05514926025363,
+      "macro_precision": 66.1491837882865,
+      "macro_recall": 74.26828494010327,
+      "roc_auc": 0.8338958103348577,
+      "per_class": {
+        "Type 2 or unspecified": {
+          "precision": 0.9322651128914785,
+          "recall": 0.8074436208799873,
+          "support": 6341.0
+        },
+        "Type 1": {
+          "precision": 0.3907185628742515,
+          "recall": 0.6779220779220779,
+          "support": 1155.0
+        }
+      },
+      "confusion_matrix": [
+        [
+          5120,
+          1221
+        ],
+        [
+          372,
+          783
+        ]
+      ],
+      "classes": [
+        "Type 2 or unspecified",
+        "Type 1"
+      ]
+    }
+  }
+}

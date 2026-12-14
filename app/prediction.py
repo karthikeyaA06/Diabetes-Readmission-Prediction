@@ -82,3 +82,25 @@ def predict_both(patient_data):
         "CatBoost": labels[cat_prediction],
         "LightGBM": labels[lgb_prediction]
     }
+
+
+def predict_proba_both(patient_data):
+    """Class probabilities from both models, in the order NO, <30, >30."""
+    cat_df, lgb_df = prepare_input(patient_data)
+    return {
+        "CatBoost": [float(p) for p in cat_model.predict_proba(cat_df)[0]],
+        "LightGBM": [float(p) for p in lgb_model.predict(lgb_df)[0]],
+    }
+
+
+def explain_catboost(patient_data, class_index, top=8):
+    """CatBoost SHAP values: how much each input pushed the score for one outcome up or down."""
+    from catboost import Pool
+    cat_df, _ = prepare_input(patient_data)
+    pool = Pool(cat_df, cat_features=CATEGORICAL)
+    shap = cat_model.get_feature_importance(pool, type="ShapValues")  # rows x classes x (features + bias)
+    values = shap[0][class_index][:-1]
+    out = pd.DataFrame({"Feature": FEATURES, "Value": [str(cat_df.iloc[0][c]) for c in FEATURES],
+                        "Effect": values})
+    out = out.reindex(out["Effect"].abs().sort_values(ascending=False).index).head(top)
+    return out.iloc[::-1].reset_index(drop=True)

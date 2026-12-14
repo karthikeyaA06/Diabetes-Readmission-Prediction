@@ -26,3 +26,9 @@ processed_data/*.csv
 
 # PCA intermediate data
 results/feature_selection/*.csv
+
+# Local patient data
+processed_data/*.db
+
+node_modules/
+package*.json

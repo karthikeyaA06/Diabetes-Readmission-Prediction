@@ -19,6 +19,8 @@ for name, info in features.items():
         data[name] = [info["min"], info["max"]] + [info["median"]] * (2 * n + 3)
 
 out = BASE / "processed_data" / "X_train.csv"
+if out.exists():
+    raise SystemExit(f"{out} already exists. Not overwriting real data with fake rows.")
 out.parent.mkdir(exist_ok=True)
 pd.DataFrame(data).to_csv(out, index=False)
 print("Done! Created", out)

@@ -1,0 +1,186 @@
+{
+  "CatBoost": {
+    "accuracy": 60.45253808366,
+    "macro_f1": 40.37394496706897,
+    "macro_precision": 55.139756023314945,
+    "macro_recall": 42.16721157540096,
+    "roc_auc": 0.689538370300642,
+    "per_class": {
+      "No readmission": {
+        "precision": 0.631689047843984,
+        "recall": 0.8499182858180497,
+        "support": 11014.0
+      },
+      "Within 30 days": {
+        "precision": 0.49295774647887325,
+        "recall": 0.016271501627150162,
+        "support": 2151.0
+      },
+      "After 30 days": {
+        "precision": 0.5295458863765913,
+        "recall": 0.39882655981682885,
+        "support": 6988.0
+      }
+    },
+    "confusion_matrix": [
+      [
+        9361,
+        10,
+        1643
+      ],
+      [
+        1283,
+        35,
+        833
+      ],
+      [
+        4175,
+        26,
+        2787
+      ]
+    ],
+    "classes": [
+      "No readmission",
+      "Within 30 days",
+      "After 30 days"
+    ]
+  },
+  "LightGBM": {
+    "accuracy": 58.517342331166574,
+    "macro_f1": 41.08383651940364,
+    "macro_precision": 48.038836250830165,
+    "macro_recall": 41.944079538326626,
+    "roc_auc": 0.6657814602351353,
+    "per_class": {
+      "No readmission": {
+        "precision": 0.6302912899985651,
+        "recall": 0.7976212093698929,
+        "support": 11014.0
+      },
+      "Within 30 days": {
+        "precision": 0.31864406779661014,
+        "recall": 0.04370060437006044,
+        "support": 2151.0
+      },
+      "After 30 days": {
+        "precision": 0.4922297297297297,
+        "recall": 0.41700057240984545,
+        "support": 6988.0
+      }
+    },
+    "confusion_matrix": [
+      [
+        8785,
+        88,
+        2141
+      ],
+      [
+        1192,
+        94,
+        865
+      ],
+      [
+        3961,
+        113,
+        2914
+      ]
+    ],
+    "classes": [
+      "No readmission",
+      "Within 30 days",
+      "After 30 days"
+    ]
+  },
+  "CatBoost Balanced": {
+    "accuracy": 51.868208207214806,
+    "macro_f1": 45.39208015016571,
+    "macro_precision": 45.8664235204042,
+    "macro_recall": 48.13107477758063,
+    "roc_auc": 0.683589179426312,
+    "per_class": {
+      "No readmission": {
+        "precision": 0.7002305113160101,
+        "recall": 0.6067731977483203,
+        "support": 11014.0
+      },
+      "Within 30 days": {
+        "precision": 0.1996115666810531,
+        "recall": 0.4300325430032543,
+        "support": 2151.0
+      },
+      "After 30 days": {
+        "precision": 0.47615062761506277,
+        "recall": 0.4071265025758443,
+        "support": 6988.0
+      }
+    },
+    "confusion_matrix": [
+      [
+        6683,
+        1810,
+        2521
+      ],
+      [
+        617,
+        925,
+        609
+      ],
+      [
+        2244,
+        1899,
+        2845
+      ]
+    ],
+    "classes": [
+      "No readmission",
+      "Within 30 days",
+      "After 30 days"
+    ]
+  },
+  "LightGBM Balanced": {
+    "accuracy": 52.34456408475165,
+    "macro_f1": 44.52807876021938,
+    "macro_precision": 44.488517731460234,
+    "macro_recall": 45.54212257940115,
+    "roc_auc": 0.6554062209837869,
+    "per_class": {
+      "No readmission": {
+        "precision": 0.6858229669990747,
+        "recall": 0.605683675322317,
+        "support": 11014.0
+      },
+      "Within 30 days": {
+        "precision": 0.18855119504278547,
+        "recall": 0.29707112970711297,
+        "support": 2151.0
+      },
+      "After 30 days": {
+        "precision": 0.46028136990194685,
+        "recall": 0.46350887235260446,
+        "support": 6988.0
+      }
+    },
+    "confusion_matrix": [
+      [
+        6671,
+        1352,
+        2991
+      ],
+      [
+        705,
+        639,
+        807
+      ],
+      [
+        2351,
+        1398,
+        3239
+      ]
+    ],
+    "classes": [
+      "No readmission",
+      "Within 30 days",
+      "After 30 days"
+    ]
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "CatBoost Balanced + diabetes type": {
+    "accuracy": 51.73919515704858,
+    "macro_f1": 45.16475393123214,
+    "macro_precision": 45.628309678914974,
+    "macro_recall": 47.81476849631887,
+    "roc_auc": 0.683582296081331,
+    "per_class": {
+      "No readmission": {
+        "precision": 0.6980208333333333,
+        "recall": 0.6084074813873253,
+        "support": 11014.0
+      },
+      "Within 30 days": {
+        "precision": 0.197869101978691,
+        "recall": 0.42305904230590424,
+        "support": 2151.0
+      },
+      "After 30 days": {
+        "precision": 0.4729593550554249,
+        "recall": 0.4029765311963366,
+        "support": 6988.0
+      }
+    },
+    "confusion_matrix": [
+      [
+        6701,
+        1794,
+        2519
+      ],
+      [
+        622,
+        910,
+        619
+      ],
+      [
+        2277,
+        1895,
+        2816
+      ]
+    ],
+    "classes": [
+      "No readmission",
+      "Within 30 days",
+      "After 30 days"
+    ]
+  }
+}
