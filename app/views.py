@@ -2,7 +2,7 @@
 import json
 import sys
 import plotly.graph_objects as go
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 import pandas as pd
@@ -24,7 +24,7 @@ FIELDS = {"age": "Age group", "gender": "Gender", "time_in_hospital": "Days in h
           "number_inpatient": "Inpatient visits (past year)",
           "number_emergency": "Emergency visits (past year)", "insulin": "Insulin"}
 REQUIRED = ["age", "gender", "num_medications", "number_diagnoses"]
-VISIT = {"hospital_name": "Hospital", "admission_date": "Date of admission",
+VISIT = {"hospital_name": "Hospital", "appointment_date": "Appointment date", "admission_date": "Date of admission",
          "discharge_date": "Date of discharge"}
 HELP = {"age": "Patient's age range in years", "gender": "Gender as recorded at admission",
         "num_medications": "Different medicines given during this stay",
@@ -217,7 +217,37 @@ def home_tab(cleaned, health):
 
 
 # ---------- patient ----------
+def report_inputs(latest):
+    """Visit and clinical details shown in a patient report."""
+    stay = {label: latest[c] for c, label in VISIT.items() if pd.notna(latest.get(c))}
+    return {**stay, **{label: latest[c] for c, label in FIELDS.items() if pd.notna(latest.get(c))}}
+
+
+def individual_report(pid, X_train, cleaned):
+    """The same PDF as on the patient page, built for any saved patient."""
+    from prediction import predict_proba_both
+    registry = storage.load_registry()
+    history = registry[registry["patient_nbr"] == pid]
+    registered = not history.empty
+    if not registered and cleaned is not None:
+        history = cleaned[cleaned["patient_nbr"].astype(str).map(normalize) == pid].sort_values("encounter_id")
+    if history.empty:
+        return None
+    latest = history.iloc[-1]
+    if registered:
+        name, source = str(latest["patient_name"]), "Registered demo record"
+        assumed = [c for c in X_train.columns if pd.isna(latest.get(c))]
+    else:
+        names = storage.predictions(pid)["patient_name"]
+        name = names.iloc[-1] if len(names) and names.iloc[-1] != "Not provided" else ""
+        source, assumed = "Historical UCI record", []
+    probabilities = predict_proba_both(make_record(latest, X_train))
+    return build_pdf(pid, name, source, report_inputs(latest), assumed, probabilities, history,
+                     diabetes_info(latest, history, X_train), st.session_state.get("detections", {}).get(pid))
+
+
 def patient_form(X_train, key, button, current_name=""):
+    followup = key == "visit"  # a next visit has an appointment date, not admission and discharge dates
     with st.form(key):
         left, right = st.columns(2)
         name = left.text_input("Patient name", value=current_name, key=key + "_name",
@@ -225,11 +255,17 @@ def patient_form(X_train, key, button, current_name=""):
         hospital = right.text_input("Hospital name", key=key + "_hospital",
                                     help="Hospital where the patient was admitted")
         first, second = st.columns(2)
-        limits = dict(value=None, min_value=date(1990, 1, 1), max_value=date.today(), format="DD/MM/YYYY")
-        admitted = first.date_input("Date of admission", key=key + "_in",
-                                    help="Day the patient was admitted", **limits)
-        discharged = second.date_input("Date of discharge", key=key + "_out",
-                                       help="Days in hospital are calculated from these two dates", **limits)
+        if followup:
+            appointment = first.date_input("Appointment date", key=key + "_appt", value=None, format="DD/MM/YYYY",
+                                           min_value=date.today(), max_value=date.today() + timedelta(days=730),
+                                           help="Date of the patient's next visit")
+            admitted = discharged = None
+        else:
+            limits = dict(value=None, min_value=date(1990, 1, 1), max_value=date.today(), format="DD/MM/YYYY")
+            admitted = first.date_input("Date of admission", key=key + "_in",
+                                        help="Day the patient was admitted", **limits)
+            discharged = second.date_input("Date of discharge", key=key + "_out",
+                                           help="Days in hospital are calculated from these two dates", **limits)
         values, grid = {}, st.columns(4)
         for i, (column, label) in enumerate((c, t) for c, t in FIELDS.items() if c != "time_in_hospital"):
             with grid[i % 4]:
@@ -242,6 +278,13 @@ def patient_form(X_train, key, button, current_name=""):
                         label, sorted(X_train[column].dropna().astype(str).unique()),
                         index=None, key=f"{key}_{column}", help=HELP[column])
         if st.form_submit_button(button, type="primary", help="Saves this visit and runs both models"):
+            if followup:
+                if (not name.strip() or not hospital.strip() or appointment is None
+                        or any(values[c] is None for c in REQUIRED)):
+                    st.warning("Enter name, hospital, appointment date, age, gender, medications and diagnoses.")
+                    return None
+                values.update(hospital_name=hospital.strip(), appointment_date=appointment.strftime("%d/%m/%Y"))
+                return name.strip(), values
             if (not name.strip() or not hospital.strip() or admitted is None or discharged is None
                     or any(values[c] is None for c in REQUIRED)):
                 st.warning("Enter name, hospital, both dates, age, gender, medications and diagnoses.")
@@ -317,13 +360,13 @@ def patient_tab(X_train, cleaned):
     insight(probabilities, make_record(latest, X_train))
 
     diabetes = diabetes_section(latest, history, X_train)
-    entered = {**stay, **diabetes, **{label: latest[c] for c, label in FIELDS.items() if pd.notna(latest.get(c))}}
-    st.download_button("Download patient report (PDF)", build_pdf(
-        pid, name, source, entered, assumed, probabilities, history),
-        f"report_{pid}.pdf", "application/pdf", type="primary")
-
     with st.expander("Check diabetes from measurements (glucose, BMI, age...)"):
-        detection_tab()
+        detection_tab(pid)
+    st.download_button("Download this patient's report (PDF)", build_pdf(
+        pid, name, source, report_inputs(latest), assumed, probabilities, history,
+        diabetes, st.session_state.get("detections", {}).get(pid)),
+        f"report_{pid}.pdf", "application/pdf", type="primary",
+        help="Includes the prediction, the diabetes section, and every visit for this patient")
 
     with st.expander("Patient history"):
         columns = [c for c in ["encounter_id", "recorded_at", *VISIT, *FIELDS, "readmitted"] if c in history]
@@ -419,50 +462,67 @@ def process(source, rows, X_train):
 
 
 # ---------- diabetes type inside the patient page ----------
-def diabetes_section(latest, history, X_train):
-    """Diabetes type for this patient: from ICD-9 codes, and from the Type 1 vs Type 2 model."""
+@st.cache_resource(show_spinner=False)
+def _type_models(cat_path, light_path):
+    """Load the Type 1 vs Type 2 models once, not on every click."""
+    from catboost import CatBoostClassifier
+    import lightgbm as lgb
+    cat = CatBoostClassifier()
+    cat.load_model(cat_path)
+    return cat, lgb.Booster(model_file=light_path)
+
+
+def diabetes_info(latest, history, X_train):
+    """Diabetes category (from ICD-9 codes) and Type 1 vs Type 2 model scores. No screen output."""
     from research_diabetes_types import DIAG, encounter_label
-    st.markdown("#### Diabetes")
-    shown = {}
     codes = [c for c in DIAG if c in history.columns]
     if codes and history[codes].notna().any().any():
         labels = [encounter_label(list(r)) for r in history[codes].astype(str).itertuples(index=False)]
-        found = list(dict.fromkeys(labels))
-        shown["Diabetes category (from ICD-9 codes)"] = ", ".join(found)
+        category = ", ".join(dict.fromkeys(labels))
+        used = [str(latest.get(c)) for c in codes if pd.notna(latest.get(c))]
+        codes_used = ", ".join(used) if used else "none recorded on the latest visit"
     else:
-        shown["Diabetes category (from ICD-9 codes)"] = "Not available (no diagnosis codes for this patient)"
+        category, codes_used = "Not available (no diagnosis codes for this patient)", "none"
     info = read_json("diabetes_type", "metrics.json")
     model_files = [BASE / "models" / "diabetes_type_catboost.cbm", BASE / "models" / "diabetes_type_lightgbm.txt"]
-    scores = None
+    scores, error = None, None
     if info and all(f.exists() for f in model_files):
         try:
-            from catboost import CatBoostClassifier
-            import lightgbm as lgb
+            import lightgbm  # noqa: F401  (fails early with a clear message if missing)
             frame = pd.DataFrame([make_record(latest, X_train)])[info["features"]]
-            cat = CatBoostClassifier()
-            cat.load_model(str(model_files[0]))
-            light = lgb.Booster(model_file=str(model_files[1]))
+            cat, light = _type_models(str(model_files[0]), str(model_files[1]))
             encoded = frame.copy()
             for c in info["categorical"]:
                 encoded[c] = encoded[c].astype("category")
             scores = {"CatBoost": float(cat.predict_proba(frame)[0][1]), "LightGBM": float(light.predict(encoded)[0])}
-        except Exception as error:
-            st.caption(f"Type model unavailable: {error}")
-    st.info("**From diagnosis codes:** " + shown["Diabetes category (from ICD-9 codes)"]
+        except Exception as problem:
+            error = str(problem)
+    types = {n: f"{'Type 1' if p >= .5 else 'Type 2 or unspecified'} (Type 1 score {p:.1%})"
+             for n, p in (scores or {}).items()}
+    return {"category": category, "codes": codes_used, "scores": scores, "error": error, "types": types}
+
+
+def diabetes_section(latest, history, X_train):
+    """Diabetes type for this patient: from ICD-9 codes, and from the Type 1 vs Type 2 model."""
+    st.markdown("#### Diabetes")
+    d = diabetes_info(latest, history, X_train)
+    if d["error"]:
+        st.caption(f"Type model unavailable: {d['error']}")
+    st.info("**From diagnosis codes:** " + d["category"]
             + "  \nBilling codes, not a confirmed diagnosis. 250.x1 and 250.x3 mean Type 1; "
             "250.x0 and 250.x2 mean Type 2 or unspecified.")
     b, c = st.columns(2)
-    if scores:
-        for column, (name, p) in zip((b, c), scores.items()):
+    if d["scores"]:
+        for column, (name, p) in zip((b, c), d["scores"].items()):
             column.metric(f"{name}: type model", "Type 1" if p >= .5 else "Type 2 or unspecified",
                           f"Type 1 score {p:.1%}", delta_color="off",
                           help="Predicted without using the diagnosis codes, so it is a separate estimate")
-            shown[f"{name} type model"] = f"{'Type 1' if p >= .5 else 'Type 2 or unspecified'} (Type 1 score {p:.1%})"
     else:
         b.caption("Type model results appear after python src/build_all.py has finished.")
-    st.caption("Diabetes type is shown next to the readmission result. It is a separate prediction and is "
-               "not used to calculate the readmission result.")
-    return shown
+    st.caption(f"What this considers: the diagnosis codes on the latest visit ({d['codes']}) for the category; "
+               "the visit details (age, stay, medications, lab results and so on, without the diagnosis codes) "
+               "for the two type models. It is separate from the readmission result.")
+    return d
 
 
 # ---------- diabetes detection ----------
@@ -479,44 +539,84 @@ DETECT_HELP = {"Glucose": "Blood sugar from a glucose tolerance test. Required."
                "Pregnancies": "Number of times pregnant", "Age": "Age in years. Required."}
 
 
-def detection_tab():
+@st.cache_resource(show_spinner=False)
+def _detect_models(cat_path, light_path):
+    from catboost import CatBoostClassifier
+    import lightgbm as lgb
+    cat = CatBoostClassifier()
+    cat.load_model(cat_path)
+    return cat, lgb.Booster(model_file=light_path)
+
+
+MIN_ALLOWED = {"Glucose": 40.0, "BMI": 10.0, "Age": 1.0}  # below these the value is almost certainly a typing mistake
+
+
+def detection_tab(pid=None):
     info = read_json("diabetes_detection", "metrics.json")
     if not info:
         st.error("Diabetes detection results are missing. Run: python src/train_diabetes_detection.py")
         return
-    st.warning("Trained on 768 women of Pima Indian heritage aged 21 or older, so it does not represent "
-               "everyone. Academic prototype, not a diagnosis.")
+    st.caption("Trained on 768 women of Pima heritage aged 21+, so it does not represent everyone. "
+               "Academic prototype, not a diagnosis.")
+    main = ("Glucose", "BMI", "Age")
+
+    def field(column):
+        r = info["ranges"][column]
+        step = 0.01 if column == "DiabetesPedigreeFunction" else (0.1 if column == "BMI" else 1.0)
+        return st.number_input(DETECT_LABELS[column], min_value=MIN_ALLOWED.get(column, 0.0),
+                               max_value=float(r["max"]) * 1.5, value=None, step=step, key="d_" + column,
+                               help=DETECT_HELP[column], placeholder="Enter value")
+
     with st.form("detect"):
-        values, grid = {}, st.columns(4)
-        for i, column in enumerate(info["features"]):
-            r = info["ranges"][column]
-            with grid[i % 4]:
-                step = 0.01 if column == "DiabetesPedigreeFunction" else (0.1 if column == "BMI" else 1.0)
-                values[column] = st.number_input(
-                    DETECT_LABELS[column], min_value=0.0, max_value=float(r["max"]) * 1.5, value=None,
-                    step=step, key="d_" + column, help=DETECT_HELP[column], placeholder="Not measured")
+        values = {}
+        for column, box in zip(main, st.columns(3)):
+            with box:
+                values[column] = field(column)
+        with st.expander("More measurements (optional)"):
+            others = [c for c in info["features"] if c not in main]
+            for column, box in zip(others, st.columns(len(others))):
+                with box:
+                    values[column] = field(column)
         go = st.form_submit_button("Check for diabetes", type="primary", help="Runs both models")
-    if not go:
-        st.info("Fill in what you have. Glucose and age are required; other empty boxes are treated as not measured.")
+    key = pid or "_"
+    results = st.session_state.setdefault("detections", {})
+    if go:
+        if not values["Glucose"] or values["Age"] is None:
+            st.warning("Please enter glucose and age.")
+            return
+        import numpy as np
+        zero_means_missing = ("Glucose", "BloodPressure", "SkinThickness", "Insulin", "BMI")  # as in training
+        row = pd.DataFrame([{c: np.nan if values[c] is None or (values[c] == 0 and c in zero_means_missing)
+                             else values[c] for c in info["features"]}])
+        cat, light = _detect_models(str(BASE / "models" / "diabetes_detect_catboost.cbm"),
+                                    str(BASE / "models" / "diabetes_detect_lightgbm.txt"))
+        scores = {"CatBoost": float(cat.predict_proba(row)[0][1]), "LightGBM": float(light.predict(row)[0])}
+        effects.analysing(str(sorted(values.items(), key=str)), "analysed_detect")
+        outside = [f"{DETECT_LABELS[c]} {values[c]:g} is outside the {info['ranges'][c]['min']:g} to "
+                   f"{info['ranges'][c]['max']:g} seen in training" for c in info["features"]
+                   if values[c] and not info["ranges"][c]["min"] <= values[c] <= info["ranges"][c]["max"]]
+        if values["Age"] < 21:
+            outside.append("Age is under 21, the youngest age in training")
+        results[key] = {"values": {DETECT_LABELS[c]: (None if row.iloc[0][c] != row.iloc[0][c] else float(row.iloc[0][c]))
+                                   for c in info["features"]},
+                        "scores": scores, "outside": outside,
+                        "agree": (scores["CatBoost"] >= .5) == (scores["LightGBM"] >= .5)}
+    elif key not in results:
+        st.info("Enter glucose and age (BMI helps). Anything left empty is treated as not measured. "
+                "The result is added to the patient report.")
         return
-    if not values["Glucose"] or values["Age"] is None:
-        st.warning("Please enter glucose and age.")
-        return
-    from catboost import CatBoostClassifier
-    import lightgbm as lgb
-    import numpy as np
-    zero_means_missing = ("Glucose", "BloodPressure", "SkinThickness", "Insulin", "BMI")  # as in training
-    row = pd.DataFrame([{c: np.nan if values[c] is None or (values[c] == 0 and c in zero_means_missing)
-                         else values[c] for c in info["features"]}])
-    cat = CatBoostClassifier()
-    cat.load_model(str(BASE / "models" / "diabetes_detect_catboost.cbm"))
-    light = lgb.Booster(model_file=str(BASE / "models" / "diabetes_detect_lightgbm.txt"))
-    scores = {"CatBoost": float(cat.predict_proba(row)[0][1]), "LightGBM": float(light.predict(row)[0])}
-    effects.analysing(str(sorted(values.items(), key=str)), "analysed_detect")
+    shown = results[key]
+    scores = shown["scores"]
     effects.detection_banner(scores["CatBoost"] >= 0.5, scores["CatBoost"])
+    for text in shown["outside"]:
+        st.warning(text + ". Treat the result with caution.")
+    if not shown["agree"]:
+        st.warning("The two models disagree, so this result is uncertain.")
     a, b = st.columns(2)
     for column, (name, p) in zip((a, b), scores.items()):
         column.metric(name, "Diabetes likely" if p >= 0.5 else "Not likely", f"Diabetes score {p:.1%}", delta_color="off")
+    st.caption("What this considers: only the measurements entered above. Empty boxes count as not measured. "
+               "It does not use the hospital record or the readmission result.")
     chart = pd.DataFrame([{"Model": m, "Outcome": o, "Probability": q}
                           for m, p in scores.items() for o, q in (("No diabetes", 1 - p), ("Diabetes", p))])
     bar(chart, "Outcome", "Probability", "Model probabilities", "detect_prob", color="Model")
@@ -610,7 +710,7 @@ def three_d(recorded):
 
 
 # ---------- records ----------
-def records_tab(cleaned):
+def records_tab(cleaned, X_train=None):
     saved = storage.predictions()
     registry = storage.load_registry()
     a, b, c = st.columns(3)
@@ -621,9 +721,20 @@ def records_tab(cleaned):
         counts = saved["catboost"].value_counts().rename_axis("Outcome").reset_index(name="Records")
         bar(counts, "Outcome", "Records", "Saved predictions by outcome (CatBoost)", "saved_chart")
         st.dataframe(saved, width="stretch", hide_index=True)
+        st.markdown("#### Individual patient report")
+        names = saved.drop_duplicates("patient_nbr", keep="last").set_index("patient_nbr")["patient_name"]
+        pick = st.selectbox("Choose a patient", list(names.index), index=None, key="report_pick",
+                            format_func=lambda p: f"{p} - {names[p]}", placeholder="Choose a patient ID",
+                            help="Downloads the report for this one patient")
+        if pick and X_train is not None:
+            pdf = individual_report(pick, X_train, cleaned)
+            if pdf:
+                st.download_button(f"Download report for patient {pick} (PDF)", pdf, f"report_{pick}.pdf",
+                                   "application/pdf", type="primary")
+        st.markdown("#### All records")
         x, y = st.columns(2)
-        x.download_button("Download report (PDF)", build_records_pdf(saved), "records_report.pdf",
-                          "application/pdf", type="primary")
+        x.download_button("Download all records report (PDF)", build_records_pdf(saved), "records_report.pdf",
+                          "application/pdf")
         y.download_button("Download records (CSV)", saved.to_csv(index=False), "records.csv")
     else:
         st.info("No predictions saved yet. Make one in Patient prediction.")

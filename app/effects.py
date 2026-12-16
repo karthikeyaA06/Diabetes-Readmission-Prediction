@@ -38,9 +38,11 @@ def style():
  55%{opacity:1;transform:rotateY(14deg) scale(1.06)}75%,100%{opacity:1;transform:none}}
 @keyframes step{0%{opacity:.2}100%{opacity:1}}
 .stApp{background:linear-gradient(140deg,#F4F8FF 0%,#EEFCFA 60%,#FFFFFF 100%);isolation:isolate;}
-.stApp::before,.stApp::after{content:"";position:fixed;z-index:-1;pointer-events:none;border-radius:50%;filter:blur(60px);}
-.stApp::before{width:480px;height:480px;right:-120px;top:-100px;background:#0FA3A340;animation:drift 14s ease-in-out infinite;}
-.stApp::after{width:420px;height:420px;left:20%;bottom:-160px;background:#2563EB30;animation:drift 18s ease-in-out infinite reverse;}
+.stApp::before,.stApp::after{content:"";position:fixed;z-index:-1;pointer-events:none;border-radius:50%;}
+.stApp::before{width:620px;height:620px;right:-160px;top:-160px;background:radial-gradient(circle,#0FA3A333,transparent 68%);
+ will-change:transform;animation:drift 14s ease-in-out infinite;}
+.stApp::after{width:560px;height:560px;left:18%;bottom:-220px;background:radial-gradient(circle,#2563EB26,transparent 68%);
+ will-change:transform;animation:drift 18s ease-in-out infinite reverse;}
 @keyframes drift{0%,100%{transform:translate(0,0)}50%{transform:translate(-60px,50px)}}
 .tile{background:#fff;border:1px solid #DBEAFE;border-radius:18px;padding:1.1rem 1.2rem;min-height:176px;
  animation:rise .8s ease-out both;transition:transform .3s,box-shadow .3s,background .3s;}
@@ -103,17 +105,93 @@ def style():
 .result{border-radius:20px;padding:1.4rem 1.8rem;margin:.4rem 0 1rem;color:#fff;animation:rise .8s cubic-bezier(.2,1.4,.4,1);
  box-shadow:0 18px 34px #0B3D9133;}
 .result small{display:block;opacity:.9}.result strong{font-size:2.1rem;}
+@keyframes leave2{0%,90%{opacity:1;visibility:visible}100%{opacity:0;visibility:hidden}}
+@keyframes stroll{from{transform:translateX(calc(-1 * var(--dw)))}to{transform:translateX(100vw)}}
+@keyframes wipe{from{clip-path:inset(-20% calc(100% + var(--dw)) -20% 0)}to{clip-path:inset(-20% 0 -20% 0)}}
+@keyframes fadein{to{opacity:1}}
+@keyframes sceneout{to{opacity:0;visibility:hidden}}
+.splash.walk{animation:leave2 5.8s ease forwards;--dw:min(26vw,190px);--dh:calc(var(--dw) * 1.833);}
+.walk .scene{position:absolute;inset:0;animation:sceneout .5s ease 3.55s forwards;}
+.walk .doc{position:absolute;left:0;bottom:calc(50% - var(--dh) / 2);width:var(--dw);height:var(--dh);
+ animation:stroll 3.8s linear forwards;z-index:2;}
+.walk .doc img{width:100%;height:100%;display:block;}
+.walk .words{position:absolute;left:0;right:0;top:calc(50% - var(--dh) * .24);display:flex;justify-content:space-around;
+ padding:0 4vw;font-size:clamp(1.3rem,4.2vw,3rem);font-weight:800;letter-spacing:.02em;z-index:1;
+ animation:wipe 3.8s linear forwards;}
+.walk .words span{background:linear-gradient(90deg,#0B3D91,#0FA3A3);-webkit-background-clip:text;background-clip:text;
+ color:transparent;}
+.walk .ground{position:absolute;left:6vw;right:6vw;top:calc(50% + var(--dh) / 2);height:3px;border-radius:3px;
+ background:linear-gradient(90deg,transparent,#0FA3A3,#0B3D91,transparent);opacity:.55;}
+.splash.walk .stage{opacity:0;animation:enter 1.9s cubic-bezier(.2,.8,.2,1) 3.4s both;}
+.splash.walk .ring{opacity:0;animation:orbit 2.4s linear infinite,fadein .4s ease 3.4s forwards;}
+.splash.walk .bar{opacity:0;animation:fadein .3s ease 3.4s forwards;}
+.splash.walk .bar i{animation-delay:3.4s;}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition:none!important}.splash{display:none}}
 </style>""", unsafe_allow_html=True)
 
 
+DOCTOR_SVG = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 220">
+<style>
+@keyframes swing{0%,100%{transform:rotate(26deg)}50%{transform:rotate(-26deg)}}
+@keyframes swing2{0%,100%{transform:rotate(-26deg)}50%{transform:rotate(26deg)}}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+@keyframes held{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}}
+@keyframes shine{0%,100%{opacity:.25}50%{opacity:1}}
+.l,.a{transform-box:fill-box;transform-origin:50% 5%}
+.lb{animation:swing .7s ease-in-out infinite}.lf{animation:swing2 .7s ease-in-out infinite}
+.ab{animation:swing2 .7s ease-in-out infinite}
+.body{animation:bob .35s ease-in-out infinite}
+.af{transform-box:fill-box;transform-origin:10% 5%;animation:held .7s ease-in-out infinite}
+.sp{animation:shine .7s ease-in-out infinite}
+</style>
+<ellipse cx="60" cy="214" rx="36" ry="5" fill="#0B2559" opacity=".18"/>
+<g class="body">
+<g class="a ab"><rect x="54" y="78" width="12" height="50" rx="6" fill="#F4F8FF" stroke="#C9D8EA" stroke-width="2"/>
+<circle cx="60" cy="130" r="6" fill="#F2C9A0"/></g>
+<g class="l lb"><rect x="50" y="130" width="15" height="74" rx="6" fill="#1E3A6E"/><rect x="48" y="200" width="28" height="11" rx="5.5" fill="#0B2559"/></g>
+<g class="l lf"><rect x="50" y="130" width="15" height="74" rx="6" fill="#274C8F"/><rect x="48" y="200" width="28" height="11" rx="5.5" fill="#0B2559"/></g>
+<rect x="38" y="62" width="44" height="76" rx="14" fill="#FFFFFF" stroke="#C9D8EA" stroke-width="2"/>
+<line x1="60" y1="84" x2="60" y2="138" stroke="#C9D8EA" stroke-width="2"/>
+<polygon points="51,62 69,62 60,84" fill="#0FA3A3"/>
+<path d="M50 66 Q45 98 60 102 Q75 98 70 66" fill="none" stroke="#0B2559" stroke-width="2.6" stroke-linecap="round"/>
+<circle cx="60" cy="104" r="4" fill="#94A3B8" stroke="#0B2559" stroke-width="1.5"/>
+<rect x="67" y="112" width="11" height="7" rx="2" fill="#0FA3A3"/>
+<rect x="55" y="50" width="10" height="14" fill="#F2C9A0"/>
+<circle cx="60" cy="36" r="19" fill="#F2C9A0"/><circle cx="78" cy="39" r="3.4" fill="#F2C9A0"/>
+<path d="M40 36 Q40 13 62 14 Q80 15 80 31 Q70 24 58 26 Q48 28 45 42 Z" fill="#2B2118"/>
+<circle cx="50" cy="17" r="6" fill="#E5E7EB" stroke="#94A3B8" stroke-width="1.5"/>
+<circle cx="69" cy="34" r="2.2" fill="#0B2559"/>
+<path d="M64 46 Q70 50 75 45" fill="none" stroke="#8B4A3A" stroke-width="1.8" stroke-linecap="round"/>
+<g class="af">
+<path d="M62 80 L80 100 L96 88" fill="none" stroke="#C9D8EA" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M62 80 L80 100 L96 88" fill="none" stroke="#FFFFFF" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+<g><rect x="91" y="58" width="17" height="30" rx="4" fill="#CFF0F5" stroke="#0B3D91" stroke-width="1.8"/>
+<rect x="92" y="72" width="15" height="15" rx="3" fill="#7DD3E0"/>
+<rect x="93" y="50" width="13" height="9" rx="2.5" fill="#0B3D91"/>
+<rect x="93" y="64" width="13" height="11" rx="2" fill="#FFFFFF"/>
+<path d="M99.5 65.5 q3 3.6 0 6 q-3 -2.4 0 -6z" fill="#E11D48"/>
+<circle cx="96" cy="46" r="1.6" fill="#FDE047" class="sp"/><circle cx="108" cy="54" r="1.3" fill="#FDE047" class="sp" style="animation-delay:.25s"/></g>
+<circle cx="97" cy="87" r="6.5" fill="#F2C9A0"/></g>
+</g></svg>"""
+
+
+def svg_uri(svg):
+    return "data:image/svg+xml;base64," + base64.b64encode(svg.encode()).decode()
+
+
 def intro():
-    """3D opening animation, once each time the website is opened."""
+    """Opening scene: a doctor walks across holding insulin, words appear behind him, then the logo."""
     if st.session_state.get("intro_done") or st.query_params.get("intro") == "off":
         return
     st.session_state["intro_done"] = True
-    st.markdown(f'<div class="overlay splash"><div class="ring"></div><div class="stage"><img src="{uri(LOGO)}">'
-                '</div><div class="bar" style="--time:3.2s"><i></i></div></div>', unsafe_allow_html=True)
+    st.session_state["intro_playing"] = True
+    st.markdown(
+        '<div class="overlay splash walk"><div class="scene">'
+        '<div class="words"><span>Analyze</span><span>Predict</span><span>Detect</span><span>Report</span></div>'
+        f'<div class="doc"><img alt="" src="{svg_uri(DOCTOR_SVG)}"></div><div class="ground"></div></div>'
+        '<div class="ring"></div>'
+        f'<div class="stage"><img src="{uri(LOGO)}"></div><div class="bar" style="--time:2.2s"><i></i></div></div>',
+        unsafe_allow_html=True)
 
 
 def menu():
@@ -132,14 +210,15 @@ def menu():
 
 
 def greeting():
-    """Greeting that follows the viewer's own clock. Fades in after the logo animation."""
+    """Greeting that follows the viewer's own clock. Fades in after the opening animation."""
+    wait = 5.6 if st.session_state.pop("intro_playing", False) else 0.1
     components.html("""
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:"Source Sans Pro",system-ui,sans-serif}
 @keyframes up{from{opacity:0;transform:perspective(800px) rotateX(-18deg) translateY(30px)}to{opacity:1;transform:none}}
 @keyframes bob{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-14px) rotate(6deg)}}
 @keyframes glow{0%,100%{box-shadow:0 14px 34px #0B3D9140}50%{box-shadow:0 20px 48px #0FA3A366}}
-.hero{opacity:0;animation:up .9s cubic-bezier(.2,.9,.3,1) 3.7s forwards,glow 5s ease-in-out 4.6s infinite;
+.hero{opacity:0;animation:up .9s cubic-bezier(.2,.9,.3,1) __D__s forwards,glow 5s ease-in-out __G__s infinite;
  border-radius:24px;padding:1.5rem 2rem;color:#fff;display:flex;align-items:center;justify-content:space-between;
  gap:1rem;min-height:150px;background:linear-gradient(115deg,var(--a),var(--b));overflow:hidden;position:relative}
 h1{margin:0;font-size:2.2rem}p{margin:.3rem 0 0;opacity:.92}
@@ -163,7 +242,7 @@ function tick(){const n=new Date();let h=n.getHours();const hh=h<5?h+24:h;
  document.getElementById("t").textContent=n.toLocaleTimeString([], {hour:"2-digit",minute:"2-digit",second:"2-digit"});
  document.getElementById("d").textContent=n.toLocaleDateString([], {weekday:"long",day:"numeric",month:"long",year:"numeric"});}
 tick();setInterval(tick,1000);
-</script>""", height=190)
+</script>""".replace("__D__", str(wait)).replace("__G__", str(wait + .9)), height=190)
 
 
 def analysing(signature, key="analysed"):
@@ -172,11 +251,11 @@ def analysing(signature, key="analysed"):
         return
     st.session_state[key] = signature
     steps = ["Reading the data", "Cleaning and preparing", "Running CatBoost", "Running LightGBM", "Building results"]
-    spans = "".join(f'<span style="animation-delay:{i * .5}s">✓ {s}</span>' for i, s in enumerate(steps))
+    spans = "".join(f'<span style="animation-delay:{i * .22}s">✓ {s}</span>' for i, s in enumerate(steps))
     box = st.empty()
     box.markdown(f'<div class="overlay"><div class="cube">{"<div></div>" * 6}</div><div class="steps">{spans}</div>'
-                 '<div class="bar" style="--time:2.6s"><i></i></div></div>', unsafe_allow_html=True)
-    time.sleep(2.8)
+                 '<div class="bar" style="--time:1.2s"><i></i></div></div>', unsafe_allow_html=True)
+    time.sleep(1.3)
     box.empty()
 
 

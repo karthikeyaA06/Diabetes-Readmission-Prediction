@@ -23,6 +23,11 @@ The dashboard also needs `processed_data/X_train.csv` (from `python src/data_pre
 ## Demo
 See `DEMO_SCRIPT.md`. The Home page has a demo button and a system check that lists anything missing.
 
+## Demo helpers
+- `python src/find_demo_patients.py` lists real patient IDs where both models agree, for each outcome
+- `python src/make_test_inputs.py` prints made-up form inputs for each outcome (not real patients)
+- Add a new visit uses an appointment date. Records & reports can download one patient's report or all records
+
 ## Limitations
 - Diabetes detection uses 768 women of Pima Indian heritage aged 21+, so it does not represent everyone
 - Diabetes types come from billing codes and are not clinically confirmed

@@ -27,15 +27,18 @@ if blocking:
     for c in blocking:
         st.markdown(f"- **{c['label']}** is missing. Run: `{c['fix']}`")
     st.stop()
-X_train = pd.read_csv(BASE_DIR / "processed_data" / "X_train.csv")
+@st.cache_resource(show_spinner=False)  # loaded once and shared, no copy on every click
+def load_x_train():
+    return pd.read_csv(BASE_DIR / "processed_data" / "X_train.csv")
 
 
-@st.cache_data
+@st.cache_resource(show_spinner=False)
 def load_cleaned_dataset():
     path = BASE_DIR / "processed_data" / "cleaned_raw.csv"
     return pd.read_csv(path, dtype={"patient_nbr": "string"}) if path.exists() else None
 
 
+X_train = load_x_train()
 cleaned = load_cleaned_dataset()
 if page == "Home":
     views.home_tab(cleaned, checks)
@@ -48,4 +51,4 @@ elif page == "Model performance":
 elif page == "About":
     views.about_tab()
 else:
-    views.records_tab(cleaned)
+    views.records_tab(cleaned, X_train)

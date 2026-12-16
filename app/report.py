@@ -54,7 +54,7 @@ def table(rows):
 def visit_tables(history):
     """Every detail of the latest 10 visits: one column per visit, three per table."""
     labels = {"encounter_id": "Encounter ID", "recorded_at": "Recorded at", "hospital_name": "Hospital",
-              "admission_date": "Date of admission", "discharge_date": "Date of discharge", "age": "Age group",
+              "appointment_date": "Appointment date", "admission_date": "Date of admission", "discharge_date": "Date of discharge", "age": "Age group",
               "gender": "Gender", "time_in_hospital": "Days in hospital",
               "num_medications": "Number of medications", "number_diagnoses": "Number of diagnoses",
               "number_inpatient": "Inpatient visits (past year)",
@@ -72,7 +72,7 @@ def visit_tables(history):
     return out
 
 
-def build_pdf(patient_id, name, source, inputs, assumed, probabilities, history):
+def build_pdf(patient_id, name, source, inputs, assumed, probabilities, history, diabetes=None, detection=None):
     styles = getSampleStyleSheet()
     head = lambda text: Paragraph(text, styles["Heading2"])
     story = [logo(), Paragraph("DiaPredict AI - Patient Report", styles["Title"]),
@@ -94,6 +94,39 @@ def build_pdf(patient_id, name, source, inputs, assumed, probabilities, history)
                     "Predicted class probabilities", "Probability"),
               Paragraph("The models use class balancing, so these scores are not calibrated "
                         "real-world risk.", styles["Italic"])]
+
+    if diabetes or detection:
+        story.append(head("Diabetes assessment"))
+        rows = [["Part", "Result", "What it considers"]]
+        if diabetes:
+            rows.append(["Diabetes category (ICD-9 codes)", diabetes["category"],
+                         f"Diagnosis codes on the latest visit: {diabetes['codes']}. Billing codes, not a confirmed "
+                         "diagnosis (250.x1 and 250.x3 = Type 1; 250.x0 and 250.x2 = Type 2 or unspecified)."])
+            for model, text in diabetes["types"].items():
+                rows.append([f"{model} Type 1 vs Type 2 model", text,
+                             "The visit details (age, stay, medications, lab results and so on) without the "
+                             "diagnosis codes."])
+            if not diabetes["types"]:
+                rows.append(["Type 1 vs Type 2 models", "Not available", "Models not trained on this computer"])
+        if detection:
+            s = detection["scores"]
+            rows.append(["Diabetes check from measurements",
+                         "; ".join(f"{m}: {'Diabetes likely' if p >= .5 else 'Not likely'} ({p:.1%})"
+                                   for m, p in s.items()),
+                         "Only the measurements listed below. Pima model, trained on 768 women aged 21 or older."])
+        story.append(table(rows))
+        if detection:
+            story += [Spacer(1, 6), Paragraph("Measurements used for the diabetes check", styles["Heading3"]),
+                      table([["Measurement", "Value used"]] +
+                            [[k, "Not measured (treated as missing)" if v is None else f"{v:g}"]
+                             for k, v in detection["values"].items()])]
+            for text in detection["outside"]:
+                story.append(Paragraph("Warning: " + escape(text) + ".", styles["BodyText"]))
+            if not detection["agree"]:
+                story.append(Paragraph("Note: the two models disagree, so this result is uncertain.",
+                                       styles["BodyText"]))
+        story.append(Paragraph("Academic prototype. These are model estimates, not a medical diagnosis.",
+                               styles["Italic"]))
 
     comparison = BASE / "results" / "model_comparison.csv"
     if comparison.exists():
