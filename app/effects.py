@@ -10,7 +10,7 @@ import streamlit as st
 
 ASSETS = Path(__file__).resolve().parent / "assets"
 LOGO, ICON = ASSETS / "logo.png", ASSETS / "icon.png"
-PALETTE = ["#0B3D91", "#0FA3A3", "#2563EB", "#14B8A6"]
+PALETTE = ["#60A5FA", "#2DD4BF", "#3B82F6", "#5EEAD4"]
 
 PAGES = {  # name: (menu icon, pop-up text)
     "Home": (":material/home:", "Welcome, greeting and what you can do here"),
@@ -37,62 +37,63 @@ def style():
 @keyframes enter{0%{opacity:0;transform:rotateY(-140deg) scale(.2) translateZ(-600px)}
  55%{opacity:1;transform:rotateY(14deg) scale(1.06)}75%,100%{opacity:1;transform:none}}
 @keyframes step{0%{opacity:.2}100%{opacity:1}}
-.stApp{background:linear-gradient(140deg,#F4F8FF 0%,#EEFCFA 60%,#FFFFFF 100%);isolation:isolate;}
+.stApp{background:linear-gradient(140deg,#0A1020 0%,#0C1A24 60%,#0A1020 100%);color:#E6EDF7;isolation:isolate;}
 .stApp::before,.stApp::after{content:"";position:fixed;z-index:-1;pointer-events:none;border-radius:50%;}
 .stApp::before{width:620px;height:620px;right:-160px;top:-160px;background:radial-gradient(circle,#0FA3A333,transparent 68%);
  will-change:transform;animation:drift 14s ease-in-out infinite;}
 .stApp::after{width:560px;height:560px;left:18%;bottom:-220px;background:radial-gradient(circle,#2563EB26,transparent 68%);
  will-change:transform;animation:drift 18s ease-in-out infinite reverse;}
 @keyframes drift{0%,100%{transform:translate(0,0)}50%{transform:translate(-60px,50px)}}
-.tile{background:#fff;border:1px solid #DBEAFE;border-radius:18px;padding:1.1rem 1.2rem;min-height:176px;
+.tile{background:#121B2E;border:1px solid #25365A;border-radius:18px;padding:1.1rem 1.2rem;min-height:176px;
  animation:rise .8s ease-out both;transition:transform .3s,box-shadow .3s,background .3s;}
-.tile:hover{transform:perspective(700px) rotateX(4deg) translateY(-8px);box-shadow:0 20px 36px #0B3D9126;
- background:linear-gradient(135deg,#fff,#E6FAF8);}
+.tile:hover{transform:perspective(700px) rotateX(4deg) translateY(-8px);box-shadow:0 20px 36px #00000080;
+ background:linear-gradient(135deg,#121B2E,#0F2A33);}
 .flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:.4rem;margin:.5rem 0 1rem}
-.flow .step{flex:1 1 130px;background:#fff;border:1px solid #DBEAFE;border-top:4px solid #0FA3A3;border-radius:14px;
+.flow .step{flex:1 1 130px;background:#121B2E;border:1px solid #25365A;border-top:4px solid #0FA3A3;border-radius:14px;
  padding:.8rem .9rem;animation:rise .8s ease-out both;transition:transform .25s,box-shadow .25s}
-.flow .step:hover{transform:translateY(-6px);box-shadow:0 14px 26px #0B3D9122}
-.flow .step b{color:#0B2559;display:block}.flow .step small{color:#475569}
+.flow .step:hover{transform:translateY(-6px);box-shadow:0 14px 26px #00000080}
+.flow .step b{color:#E6EDF7;display:block}.flow .step small{color:#A8B8D0}
 .flow .arrow{align-self:center;color:#0FA3A3;font-size:1.6rem;font-weight:700}
 .badge{display:inline-block;border-radius:999px;padding:.25rem .8rem;font-weight:700;font-size:.85rem;margin:.2rem 0 .6rem}
-.badge.ok{background:#CCFBF1;color:#065F46}.badge.warn{background:#FEF3C7;color:#92400E}
-.tile span{font-size:1.9rem;display:block;margin-bottom:.2rem}.tile b{color:#0B2559;font-size:1.05rem}
-.tile p{margin:.25rem 0 0;color:#475569;font-size:.9rem}
+.badge.ok{background:#0F3B3A;color:#5EEAD4}.badge.warn{background:#3A2A0A;color:#FCD34D}
+.tile span{font-size:1.9rem;display:block;margin-bottom:.2rem}.tile b{color:#E6EDF7;font-size:1.05rem}
+.tile p{margin:.25rem 0 0;color:#A8B8D0;font-size:.9rem}
 [data-testid="stHeader"]{background:transparent;}
 .block-container{max-width:1150px;padding-top:3.2rem;}
 ::-webkit-scrollbar{width:13px;height:13px}
-::-webkit-scrollbar-track{background:#E6F0FA}
-::-webkit-scrollbar-thumb{background:linear-gradient(#0B3D91,#0FA3A3);border-radius:10px;border:3px solid #E6F0FA}
-[data-testid="stSidebar"]{background:#fff;border-right:1px solid #DBEAFE;}
+::-webkit-scrollbar-track{background:#101A2C}
+::-webkit-scrollbar-thumb{background:linear-gradient(#0B3D91,#0FA3A3);border-radius:10px;border:3px solid #101A2C}
+[data-testid="stSidebar"]{background:#101A2C;border-right:1px solid #25365A;}
+[data-testid="stSidebar"] img,.splash .stage img{background:#fff;border-radius:16px;padding:8px;}
 [data-testid="stSidebarContent"]{overflow-y:scroll!important;}
 [data-testid="stSidebar"] .stButton button{justify-content:flex-start;padding:.75rem 1rem;border-radius:14px;
- font-weight:700;border:1px solid #DBEAFE;transition:transform .2s,background .2s,box-shadow .2s;}
+ font-weight:700;border:1px solid #25365A;transition:transform .2s,background .2s,box-shadow .2s;}
 [data-testid="stSidebar"] .stButton button>div{justify-content:flex-start;}
 [data-testid="stSidebar"] .stButton button:hover{transform:translateX(8px) scale(1.03);color:#fff!important;
  background:linear-gradient(100deg,#0B3D91,#0FA3A3)!important;box-shadow:0 10px 22px #0B3D9140;}
-[data-testid="stSidebar"] .stButton button[kind="primary"]{background:#CCFBF1;color:#0B3D91;border-color:#0FA3A3;}
-[data-testid="stTooltipContent"]{background:#0B2559!important;color:#fff!important;border-radius:10px;}
+[data-testid="stSidebar"] .stButton button[kind="primary"]{background:#0F3B3A;color:#5EEAD4;border-color:#14B8A6;}
+[data-testid="stTooltipContent"]{background:#1E2B4A!important;color:#fff!important;border:1px solid #25365A;border-radius:10px;}
 [data-testid="stTooltipContent"] p{color:#fff!important;}
 #stFloatingOverlayPortal:has([data-testid="stTooltipContent"]) *{pointer-events:none!important;}
 .pagehead{border-radius:18px;padding:1.1rem 1.5rem;margin-bottom:1rem;color:#fff;
  background:linear-gradient(110deg,#0B3D91,#0FA3A3);box-shadow:0 14px 30px #0B3D9130;animation:rise .6s ease-out;}
 .pagehead b{font-size:1.5rem;display:block;}
-[data-testid="stMetric"],[data-testid="stForm"],[data-testid="stExpander"] details{background:#fff;
- border:1px solid #DBEAFE;border-radius:16px;animation:rise .7s ease-out;}
+[data-testid="stMetric"],[data-testid="stForm"],[data-testid="stExpander"] details{background:#121B2E;
+ border:1px solid #25365A;border-radius:16px;animation:rise .7s ease-out;}
 [data-testid="stMetric"]{padding:.9rem 1.1rem;border-top:4px solid #0FA3A3;transition:transform .25s,box-shadow .25s;}
 [data-testid="stMetric"]:hover{transform:translateY(-6px);box-shadow:0 16px 30px #0FA3A333;}
-[data-testid="stPlotlyChart"]{border-radius:16px;overflow:hidden;box-shadow:0 8px 22px #0B3D9114;animation:rise .8s ease-out;}
+[data-testid="stPlotlyChart"]{border-radius:16px;overflow:hidden;box-shadow:0 8px 22px #00000066;animation:rise .8s ease-out;}
 .main .stButton button,.stDownloadButton button,.stFormSubmitButton button{border-radius:999px;font-weight:700;
  transition:transform .2s,box-shadow .2s;}
 .stDownloadButton button:hover,.stFormSubmitButton button:hover{transform:translateY(-3px) scale(1.03);box-shadow:0 10px 22px #0B3D9140;}
 .overlay{position:fixed;inset:0;z-index:1000000;display:flex;flex-direction:column;align-items:center;
- justify-content:center;perspective:1000px;background:radial-gradient(circle,#FFFFFF 35%,#D9F3F5 100%);}
+ justify-content:center;perspective:1000px;background:radial-gradient(circle,#10203A 35%,#060A14 100%);}
 .splash{animation:leave 4s ease forwards;}
 .splash .stage{position:relative;transform-style:preserve-3d;animation:enter 3s cubic-bezier(.2,.8,.2,1) both;}
 .splash img{width:min(620px,86vw);}
 .ring{position:absolute;left:50%;top:50%;width:min(760px,95vw);height:min(760px,95vw);margin:calc(min(760px,95vw)/-2);
- border:3px solid transparent;border-top-color:#0FA3A3;border-bottom-color:#0B3D91;border-radius:50%;animation:orbit 2.4s linear infinite;}
-.bar{width:min(340px,70vw);height:7px;background:#DBEAFE;border-radius:9px;margin-top:2rem;overflow:hidden;}
+ border:3px solid transparent;border-top-color:#0FA3A3;border-bottom-color:#3B82F6;border-radius:50%;animation:orbit 2.4s linear infinite;}
+.bar{width:min(340px,70vw);height:7px;background:#25365A;border-radius:9px;margin-top:2rem;overflow:hidden;}
 .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#0B3D91,#0FA3A3);animation:fill var(--time) ease forwards;}
 .cube{width:90px;height:90px;position:relative;transform-style:preserve-3d;animation:spin 2s linear infinite;margin-bottom:3rem;}
 .cube div{position:absolute;inset:0;border:2px solid #fff;border-radius:10px;background:#0FA3A3B8;}
@@ -101,7 +102,7 @@ def style():
 .cube div:nth-child(4){transform:rotateY(-90deg) translateZ(45px);background:#14B8A6B8}
 .cube div:nth-child(5){transform:rotateX(90deg) translateZ(45px);background:#0B3D91B8}
 .cube div:nth-child(6){transform:rotateX(-90deg) translateZ(45px)}
-.steps span{display:block;text-align:center;font-weight:700;color:#0B2559;opacity:.2;animation:step .4s ease forwards;}
+.steps span{display:block;text-align:center;font-weight:700;color:#E6EDF7;opacity:.2;animation:step .4s ease forwards;}
 .result{border-radius:20px;padding:1.4rem 1.8rem;margin:.4rem 0 1rem;color:#fff;animation:rise .8s cubic-bezier(.2,1.4,.4,1);
  box-shadow:0 18px 34px #0B3D9133;}
 .result small{display:block;opacity:.9}.result strong{font-size:2.1rem;}
@@ -118,7 +119,7 @@ def style():
 .walk .words{position:absolute;left:0;right:0;top:calc(50% - var(--dh) * .24);display:flex;justify-content:space-around;
  padding:0 4vw;font-size:clamp(1.3rem,4.2vw,3rem);font-weight:800;letter-spacing:.02em;z-index:1;
  animation:wipe 3.8s linear forwards;}
-.walk .words span{background:linear-gradient(90deg,#0B3D91,#0FA3A3);-webkit-background-clip:text;background-clip:text;
+.walk .words span{background:linear-gradient(90deg,#60A5FA,#2DD4BF);-webkit-background-clip:text;background-clip:text;
  color:transparent;}
 .walk .ground{position:absolute;left:6vw;right:6vw;top:calc(50% + var(--dh) / 2);height:3px;border-radius:3px;
  background:linear-gradient(90deg,transparent,#0FA3A3,#0B3D91,transparent);opacity:.55;}
@@ -306,10 +307,11 @@ def bars_3d(title, x_names, y_names, values, z_title, unit=""):
     traces = [box(i, j, values[j][i], PALETTE[j % len(PALETTE)],
                   f"{x}<br>{y}: {values[j][i]:,.2f}{unit}".replace(".00", ""))
               for j, y in enumerate(y_names) for i, x in enumerate(x_names)]
-    axis = lambda names: dict(title="", tickvals=list(range(len(names))), ticktext=names)
+    grid = dict(gridcolor="#2F4470", backgroundcolor="#16223A", showbackground=True, zerolinecolor="#2F4470")
+    axis = lambda names: dict(title="", tickvals=list(range(len(names))), ticktext=names, **grid)
     fig = go.Figure(traces)
-    fig.update_layout(title=title, height=560, margin=dict(t=50, b=0, l=0, r=0), paper_bgcolor="white",
-                      scene=dict(xaxis=axis(x_names), yaxis=axis(y_names), zaxis=dict(title=z_title),
+    fig.update_layout(title=title, height=560, margin=dict(t=50, b=0, l=0, r=0), paper_bgcolor="#121B2E", font=dict(color="#E6EDF7"),
+                      scene=dict(xaxis=axis(x_names), yaxis=axis(y_names), zaxis=dict(title=z_title, **grid),
                                  aspectmode="manual", aspectratio=dict(x=1.5, y=1.1, z=.9),
                                  camera=dict(eye=dict(x=1.0, y=-2.2, z=1.1), center=dict(x=0, y=0, z=-.15))))
     return fig

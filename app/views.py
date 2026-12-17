@@ -18,7 +18,7 @@ RESULTS = BASE / "results"
 sys.path.insert(0, str(BASE / "src"))
 
 OUTCOMES = ["No readmission", "Within 30 days", "After 30 days"]
-COLORS = ["#0B3D91", "#0FA3A3", "#F59E0B", "#2563EB"]
+COLORS = ["#60A5FA", "#2DD4BF", "#F59E0B", "#3B82F6"]
 FIELDS = {"age": "Age group", "gender": "Gender", "time_in_hospital": "Days in hospital",
           "num_medications": "Number of medications", "number_diagnoses": "Number of diagnoses",
           "number_inpatient": "Inpatient visits (past year)",
@@ -46,8 +46,9 @@ def read_json(*parts):
 
 
 def show(fig, key):
-    fig.update_layout(template="plotly_white", colorway=COLORS, margin=dict(t=50, b=10, l=10, r=10),
-                      paper_bgcolor="white", legend_title_text="")
+    fig.update_layout(template="plotly_dark", colorway=COLORS, margin=dict(t=50, b=10, l=10, r=10),
+                      paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
+                      font=dict(color="#E6EDF7"), legend_title_text="")
     fig.update_xaxes(automargin=True)
     fig.update_yaxes(automargin=True)
     st.plotly_chart(fig, width="stretch", theme=None, key=key)
@@ -98,10 +99,11 @@ def insight(probabilities, record):
         fig = go.Figure(go.Indicator(
             mode="gauge+number", value=max(p) * 100, number={"suffix": "%"},
             title={"text": f"{model}: {OUTCOMES[i]}"},
-            gauge={"axis": {"range": [0, 100]}, "bar": {"color": "#0B3D91"},
-                   "steps": [{"range": [0, 45], "color": "#FEE2E2"}, {"range": [45, 60], "color": "#FEF3C7"},
-                             {"range": [60, 100], "color": "#CCFBF1"}]}))
-        fig.update_layout(height=250, margin=dict(t=60, b=10, l=30, r=30), paper_bgcolor="white")
+            gauge={"axis": {"range": [0, 100]}, "bar": {"color": "#60A5FA"},
+                   "steps": [{"range": [0, 45], "color": "#7F1D1D"}, {"range": [45, 60], "color": "#78350F"},
+                             {"range": [60, 100], "color": "#134E4A"}]}))
+        fig.update_layout(height=250, margin=dict(t=60, b=10, l=30, r=30), paper_bgcolor="rgba(0,0,0,0)",
+                          font=dict(color="#E6EDF7"))
         with column:
             st.plotly_chart(fig, width="stretch", theme=None, key=f"gauge_{model}")
     st.caption("Red: low confidence, yellow: moderate, green: high.")
@@ -643,7 +645,7 @@ def details(models, prefix):
         with columns[i % 2]:
             show(px.imshow(m["confusion_matrix"], x=m["classes"], y=m["classes"], text_auto=True,
                            labels=dict(x="Predicted", y="Actual"), title=name,
-                           color_continuous_scale="Blues"), f"{prefix}cm{i}")
+                           color_continuous_scale=["#16223A", "#0B3D91", "#2DD4BF"]), f"{prefix}cm{i}")
 
 
 def performance_tab():
